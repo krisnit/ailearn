@@ -3,6 +3,8 @@
 
 [Watch the video](video.mp4) (19 min 29 s) · [Read the video script](script.md)
 
+This lecture is also being split into shorter videos. Ready so far: [Video 2, How an RNN Remembers](02-how-an-rnn-remembers/README.md).
+
 Lecture 2 explained what an RNN does. It reads one word at a time and carries a memory, the hidden state. This lecture opens the box and shows the arithmetic inside. We follow one tiny RNN as it translates the English sentence “ice melts” into the French sentence “la glace fond”. The only maths needed is multiplying and adding.
 
 ## Mathematical building blocks: vectors and matrices
