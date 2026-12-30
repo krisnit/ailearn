@@ -1,6 +1,6 @@
 # Lecture 3 video script
 
-The narration of [the video](video.mp4), with a note on what each part shows on the whiteboard.
+The narration of the first, full-length video, with a note on what each part showed on the whiteboard. Shorter videos are replacing it.
 
 ## 1. Two words in, three words out
 
