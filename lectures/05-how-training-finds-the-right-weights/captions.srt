@@ -1,0 +1,695 @@
+1
+00:00:03,920 --> 00:00:04,990
+Hello.
+
+2
+00:00:04,990 --> 00:00:10,460
+In the last video, our network translated ice melts as fond glace la,
+
+3
+00:00:10,460 --> 00:00:12,920
+because its weights were random.
+
+4
+00:00:12,920 --> 00:00:16,250
+Now we will see how training finds the right weights,
+
+5
+00:00:16,250 --> 00:00:18,360
+using the same network.
+
+6
+00:00:19,580 --> 00:00:21,880
+Let's look at the very first word.
+
+7
+00:00:21,880 --> 00:00:24,140
+START went into the decoder,
+
+8
+00:00:24,140 --> 00:00:28,300
+and softmax gave a probability to each of the five words.
+
+9
+00:00:28,300 --> 00:00:35,140
+The correct word was la, but it got only 0.16, and fond got the most.
+
+10
+00:00:35,140 --> 00:00:37,660
+So we know what is wrong with the answer.
+
+11
+00:00:37,660 --> 00:00:39,930
+But the answer came from the weights,
+
+12
+00:00:39,930 --> 00:00:43,760
+and our small network already has 49 of them.
+
+13
+00:00:43,760 --> 00:00:45,960
+Which ones should change?
+
+14
+00:00:45,960 --> 00:00:50,130
+Should each one go up or down, and by how much?
+
+15
+00:00:50,130 --> 00:00:53,360
+This is the question that training has to answer.
+
+16
+00:00:54,650 --> 00:00:59,120
+To say that an answer is wrong, we need the correct one next to it.
+
+17
+00:00:59,120 --> 00:01:01,570
+So a network learns from pairs,
+
+18
+00:01:01,570 --> 00:01:04,450
+a sentence and its correct translation.
+
+19
+00:01:04,450 --> 00:01:08,290
+A real translator is trained on millions of such pairs.
+
+20
+00:01:08,290 --> 00:01:10,220
+We want to follow every step,
+
+21
+00:01:10,220 --> 00:01:15,190
+so we will use only one, ice melts and la glace fond.
+
+22
+00:01:16,400 --> 00:01:20,100
+Now we need a way to measure how wrong the network is.
+
+23
+00:01:20,100 --> 00:01:22,940
+We could just check if it chose the right word.
+
+24
+00:01:22,940 --> 00:01:24,750
+But suppose we change a weight,
+
+25
+00:01:24,750 --> 00:01:29,450
+and the probability of la goes from 0.16 to 0.30.
+
+26
+00:01:29,450 --> 00:01:33,080
+That is better, but fond may still be the highest,
+
+27
+00:01:33,080 --> 00:01:36,160
+so our check would say wrong both times.
+
+28
+00:01:36,160 --> 00:01:39,610
+It can't tell us that we are moving in the right direction.
+
+29
+00:01:40,900 --> 00:01:42,850
+So instead of checking the choice,
+
+30
+00:01:42,850 --> 00:01:45,840
+we look at the probability of the correct word.
+
+31
+00:01:45,840 --> 00:01:49,590
+We want a number that is 0 when this probability is 1,
+
+32
+00:01:49,590 --> 00:01:52,970
+and that grows as the probability falls.
+
+33
+00:01:52,970 --> 00:01:56,980
+The simplest idea is to subtract the probability from 1.
+
+34
+00:01:56,980 --> 00:02:02,960
+But compare a probability of 0.01 with 0.0001.
+
+35
+00:02:02,960 --> 00:02:06,490
+The second network gives the correct word a hundred times less
+
+36
+00:02:06,490 --> 00:02:11,630
+chance, and yet both would get almost the same number, close to 1.
+
+37
+00:02:12,870 --> 00:02:14,690
+We need something that keeps growing
+
+38
+00:02:14,690 --> 00:02:19,110
+when the probability gets very small, and the logarithm does that.
+
+39
+00:02:19,110 --> 00:02:22,380
+We have already used e to the power of a number.
+
+40
+00:02:22,380 --> 00:02:26,640
+The natural logarithm, written as ln, goes the other way.
+
+41
+00:02:26,640 --> 00:02:30,510
+We give it the result, and it tells us what the power was.
+
+42
+00:02:31,840 --> 00:02:35,250
+For numbers between 0 and 1, ln is negative,
+
+43
+00:02:35,250 --> 00:02:37,900
+so we put a minus sign in front of it.
+
+44
+00:02:37,900 --> 00:02:40,670
+This gives us a number called the loss.
+
+45
+00:02:40,670 --> 00:02:44,030
+A sure and correct answer has a loss of 0.
+
+46
+00:02:44,030 --> 00:02:50,100
+For la, with its probability of 0.16, the loss is 1.81.
+
+47
+00:02:50,100 --> 00:02:54,010
+This way of measuring is called the cross-entropy loss.
+
+48
+00:02:54,990 --> 00:02:57,490
+That was only the first word.
+
+49
+00:02:57,490 --> 00:03:01,010
+The decoder has four words to get right, which are la,
+
+50
+00:03:01,010 --> 00:03:06,360
+glace, fond and END, so we measure the loss at each time step.
+
+51
+00:03:06,360 --> 00:03:09,360
+But there is one difference from translating.
+
+52
+00:03:09,360 --> 00:03:10,560
+When we translate,
+
+53
+00:03:10,560 --> 00:03:14,890
+the word that the decoder chose becomes the next input.
+
+54
+00:03:14,890 --> 00:03:19,150
+If we did that here, fond would go in where la should be,
+
+55
+00:03:19,150 --> 00:03:23,300
+and one early mistake would spoil every step after it.
+
+56
+00:03:23,300 --> 00:03:28,140
+So in training, we always give it the correct word as the next input.
+
+57
+00:03:28,140 --> 00:03:31,060
+This is called teacher forcing.
+
+58
+00:03:31,060 --> 00:03:35,780
+Now we have four losses, and their average is 1.65.
+
+59
+00:03:35,780 --> 00:03:40,860
+This one number tells us how good all 49 weights are together.
+
+60
+00:03:40,860 --> 00:03:45,390
+The smaller it is, the more probability the correct words are getting.
+
+61
+00:03:45,390 --> 00:03:49,930
+So training means changing the weights until the loss is small.
+
+62
+00:03:51,240 --> 00:03:53,790
+How do we make it smaller?
+
+63
+00:03:53,790 --> 00:03:58,530
+Let's start with just one weight and only the loss of the first word.
+
+64
+00:03:58,530 --> 00:04:02,650
+We take the weight 0.13 from the output weight matrix,
+
+65
+00:04:02,650 --> 00:04:05,130
+in the row for la.
+
+66
+00:04:05,130 --> 00:04:07,730
+We increase this weight by a tiny amount,
+
+67
+00:04:07,730 --> 00:04:13,090
+0.01, keep all the others the same, and run the network again.
+
+68
+00:04:13,090 --> 00:04:19,790
+The loss goes down a little, from 1.8075 to 1.8001.
+
+69
+00:04:19,790 --> 00:04:23,500
+Now we divide the change in the loss by the change in the weight,
+
+70
+00:04:23,500 --> 00:04:26,600
+and we get minus 0.74.
+
+71
+00:04:26,600 --> 00:04:29,720
+This is called the gradient of that weight.
+
+72
+00:04:31,010 --> 00:04:33,480
+The gradient tells us two things.
+
+73
+00:04:33,480 --> 00:04:36,460
+The minus sign says that when this weight goes up,
+
+74
+00:04:36,460 --> 00:04:39,830
+the loss goes down, so we should increase it.
+
+75
+00:04:39,830 --> 00:04:44,440
+And the size says how strongly the loss reacts to this weight.
+
+76
+00:04:44,440 --> 00:04:48,840
+The other weight in the same row has a gradient of 0.62.
+
+77
+00:04:48,840 --> 00:04:53,100
+It is positive, so this time a bigger weight means a bigger loss,
+
+78
+00:04:53,100 --> 00:04:55,140
+and we should decrease it.
+
+79
+00:04:56,450 --> 00:04:59,440
+Imagine that you are standing on a hill in thick fog,
+
+80
+00:04:59,440 --> 00:05:01,680
+and you want to get down to the valley.
+
+81
+00:05:01,680 --> 00:05:02,770
+You can't see it,
+
+82
+00:05:02,770 --> 00:05:06,440
+but you can feel which way the ground slopes under your feet.
+
+83
+00:05:06,440 --> 00:05:08,670
+So you take a small step downhill,
+
+84
+00:05:08,670 --> 00:05:12,000
+feel the ground again, and take the next step.
+
+85
+00:05:12,000 --> 00:05:14,580
+Here, the height of the hill is the loss,
+
+86
+00:05:14,580 --> 00:05:17,380
+and where you stand is decided by the weights.
+
+87
+00:05:17,380 --> 00:05:20,530
+The gradient is the slope under your feet.
+
+88
+00:05:20,530 --> 00:05:24,780
+It tells us which way is up, so we subtract it to go down.
+
+89
+00:05:24,780 --> 00:05:28,530
+That is why this method is called gradient descent.
+
+90
+00:05:29,840 --> 00:05:32,650
+But we don't subtract the whole gradient.
+
+91
+00:05:32,650 --> 00:05:36,160
+It describes the slope only at the point where we are now,
+
+92
+00:05:36,160 --> 00:05:39,090
+and a big step could carry us past the valley.
+
+93
+00:05:39,090 --> 00:05:42,160
+So we first multiply it by a number that we choose,
+
+94
+00:05:42,160 --> 00:05:43,960
+called the learning rate.
+
+95
+00:05:43,960 --> 00:05:46,100
+Let's take 0.5.
+
+96
+00:05:46,100 --> 00:05:48,000
+With the gradient of the first word,
+
+97
+00:05:48,000 --> 00:05:52,630
+our weight would go from 0.13 to 0.50.
+
+98
+00:05:53,830 --> 00:05:56,090
+So we can improve one weight.
+
+99
+00:05:56,090 --> 00:05:59,850
+But to find its gradient, we had to run the network once more,
+
+100
+00:05:59,850 --> 00:06:01,920
+and we have 49 weights.
+
+101
+00:06:01,920 --> 00:06:06,440
+That is 49 extra runs before we can take a single step.
+
+102
+00:06:06,440 --> 00:06:09,290
+A large language model has billions of weights,
+
+103
+00:06:09,290 --> 00:06:13,280
+so it would need billions of runs for one small step.
+
+104
+00:06:13,280 --> 00:06:15,420
+We need all the gradients together,
+
+105
+00:06:15,420 --> 00:06:18,100
+without testing the weights one by one.
+
+106
+00:06:18,100 --> 00:06:20,670
+This is what backpropagation does.
+
+107
+00:06:20,670 --> 00:06:24,750
+It starts from the loss and works backwards through the network.
+
+108
+00:06:26,030 --> 00:06:30,720
+Just before the loss, softmax turned the logits into probabilities.
+
+109
+00:06:30,720 --> 00:06:34,650
+So we first ask how the loss reacts to each logit.
+
+110
+00:06:34,650 --> 00:06:37,910
+When softmax and the cross-entropy loss are used together,
+
+111
+00:06:37,910 --> 00:06:40,530
+the calculus gives a very short answer.
+
+112
+00:06:40,530 --> 00:06:44,860
+Each word has a target, the probability it should have had.
+
+113
+00:06:44,860 --> 00:06:49,490
+That is 1 for the correct word and 0 for all the others.
+
+114
+00:06:49,490 --> 00:06:54,180
+The gradient of a logit is its probability minus this target.
+
+115
+00:06:54,180 --> 00:06:57,820
+So if a word already has the probability it should have,
+
+116
+00:06:57,820 --> 00:07:01,790
+its gradient is 0 and nothing needs to change.
+
+117
+00:07:01,790 --> 00:07:07,810
+For la, that is minus 0.84, so its logit should go up.
+
+118
+00:07:07,810 --> 00:07:11,210
+All the others are positive, so they should come down.
+
+119
+00:07:11,210 --> 00:07:16,460
+Among those, fond has the biggest gradient, 0.37.
+
+120
+00:07:16,460 --> 00:07:19,960
+It is the wrong word that the network was most sure about,
+
+121
+00:07:19,960 --> 00:07:22,410
+so it is pushed down the most.
+
+122
+00:07:23,750 --> 00:07:26,670
+But we can't change a logit directly.
+
+123
+00:07:26,670 --> 00:07:31,360
+It is calculated from the weights, so we go one more step back.
+
+124
+00:07:31,360 --> 00:07:34,960
+Let's return to our weight in the row for la.
+
+125
+00:07:34,960 --> 00:07:35,960
+In that row,
+
+126
+00:07:35,960 --> 00:07:41,350
+it was multiplied by the first number of the hidden state, 0.89.
+
+127
+00:07:41,350 --> 00:07:44,100
+So when the weight changes by a tiny amount,
+
+128
+00:07:44,100 --> 00:07:48,890
+the logit changes by 0.89 of that amount.
+
+129
+00:07:48,890 --> 00:07:50,530
+Now we have two links.
+
+130
+00:07:50,530 --> 00:07:55,570
+The weight changes the logit, and the logit changes the loss.
+
+131
+00:07:55,570 --> 00:07:59,890
+To get the effect of the weight on the loss, we multiply the two.
+
+132
+00:07:59,890 --> 00:08:02,470
+This is called the chain rule.
+
+133
+00:08:02,470 --> 00:08:06,770
+And look at what we get, minus 0.74.
+
+134
+00:08:06,770 --> 00:08:09,930
+This is the same gradient that we found by changing the weight
+
+135
+00:08:09,930 --> 00:08:12,100
+and running the network again.
+
+136
+00:08:12,100 --> 00:08:15,230
+But this time, we didn't have to run it again.
+
+137
+00:08:15,230 --> 00:08:17,720
+The other weight in the row works the same way with the
+
+138
+00:08:17,720 --> 00:08:22,720
+second number of the hidden state, and we get its 0.62 too.
+
+139
+00:08:24,080 --> 00:08:26,910
+Every other weight works in the same way.
+
+140
+00:08:26,910 --> 00:08:29,650
+From the logits, we go back to the hidden state,
+
+141
+00:08:29,650 --> 00:08:33,920
+then through tanh to the decoder's own weights and embeddings.
+
+142
+00:08:33,920 --> 00:08:36,400
+From there we reach the context vector,
+
+143
+00:08:36,400 --> 00:08:41,540
+and that takes us into the encoder, first to melts and then to ice.
+
+144
+00:08:41,540 --> 00:08:46,550
+At each stage, we multiply by the effect of that one stage.
+
+145
+00:08:46,550 --> 00:08:50,270
+The same weights are used at every time step, so a weight gets a
+
+146
+00:08:50,270 --> 00:08:54,170
+gradient from each of those steps, and they are added together.
+
+147
+00:08:54,170 --> 00:08:57,000
+Our loss is the average of four losses,
+
+148
+00:08:57,000 --> 00:09:00,170
+so this total is also divided by four.
+
+149
+00:09:00,170 --> 00:09:02,460
+Because we are going back through the time steps,
+
+150
+00:09:02,460 --> 00:09:06,330
+this is called backpropagation through time.
+
+151
+00:09:06,330 --> 00:09:09,140
+So we go through the network once to get the loss,
+
+152
+00:09:09,140 --> 00:09:13,760
+and once backwards to get the gradients of all 49 weights.
+
+153
+00:09:15,150 --> 00:09:18,270
+Now every weight takes its small step downhill,
+
+154
+00:09:18,270 --> 00:09:22,810
+all at the same time, using the average loss of the four words.
+
+155
+00:09:22,810 --> 00:09:27,650
+The average loss falls from 1.65 to 1.35.
+
+156
+00:09:27,650 --> 00:09:30,130
+The correct words are getting more probability now,
+
+157
+00:09:30,130 --> 00:09:34,900
+but they are not the highest yet, so the translation is still wrong.
+
+158
+00:09:36,270 --> 00:09:39,010
+So we do it again with the new weights.
+
+159
+00:09:39,010 --> 00:09:41,440
+We run the network, measure the loss,
+
+160
+00:09:41,440 --> 00:09:45,070
+go back to find the gradients, and update the weights.
+
+161
+00:09:45,070 --> 00:09:49,100
+After three updates, we let it translate ice melts on its own,
+
+162
+00:09:49,100 --> 00:09:52,600
+and it writes la glace fond for the first time.
+
+163
+00:09:52,600 --> 00:09:57,910
+After a hundred, every correct word has a probability of about 0.96,
+
+164
+00:09:57,910 --> 00:10:01,300
+and the loss is only 0.04.
+
+165
+00:10:01,300 --> 00:10:04,570
+Of course, this network has seen only one sentence,
+
+166
+00:10:04,570 --> 00:10:07,890
+so this is the only one it can translate.
+
+167
+00:10:07,890 --> 00:10:10,980
+Remember our question, which weights should change,
+
+168
+00:10:10,980 --> 00:10:13,990
+in which direction and by how much?
+
+169
+00:10:13,990 --> 00:10:16,720
+The gradient answers it for every weight,
+
+170
+00:10:16,720 --> 00:10:20,200
+and nobody had to choose a single one by hand.
+
+171
+00:10:21,480 --> 00:10:24,270
+We chose 0.5 as the learning rate,
+
+172
+00:10:24,270 --> 00:10:27,190
+but we didn't check if it was a good choice.
+
+173
+00:10:27,190 --> 00:10:30,520
+In the next video, we will train this network ourselves
+
+174
+00:10:30,520 --> 00:10:34,710
+in Google Colab, and see what different learning rates do.
