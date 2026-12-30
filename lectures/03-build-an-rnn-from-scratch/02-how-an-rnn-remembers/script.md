@@ -2,92 +2,126 @@
 
 The narration of [the video](video.mp4), with a note on what each part shows on the whiteboard.
 
-## 1. What we are going to build
+## 1. How an RNN remembers
 
 Hello. In this video, we will see how a network remembers what it has read. We will build a small one, and follow it as it reads a sentence of two words, ice melts.
 
 *On the board: The title. Then a small network, with “ice” and “melts” going into it one after the other.*
 
-## 2. Reading needs a memory
+## 2. Why a network needs a memory
 
-Read this sentence with me. Ice melts. Now, what is melting? You said ice. But the last word you read was melts. So how did you know? You knew because ice was still in your head. This is how we read. We take one word at a time, and we carry the earlier words with us. We want a computer to read the same way. For that, we will use a neural network. A neural network is a program that learns from examples. Say you want it to tell cats from dogs. You don't write any rules for it. You show it thousands of photos, and you tell it which ones are cats and which ones are dogs. Slowly, it learns to tell them apart. But an ordinary neural network has no memory. Show it a photo, and it says cat. Show it the next photo, and it says dog. By then, it knows nothing about the first photo. For photos, that is fine. The second photo has nothing to do with the first one. But in a sentence, a word depends on the words before it. So people built a network that has a memory. It is called a recurrent neural network, or RNN for short. Recurrent means happening again and again. The network does the same work for every word, again and again. Let's build one, and make it read ice melts.
+Read this sentence with me. Ice melts. Now, what is melting? You said ice. But the last word you read was melts. So how did you know? You knew because ice was still in your head. This is how we read. We take one word at a time, and we carry the earlier words with us. Keep this question in mind, because we will ask our network the same thing.
 
-*On the board: “ice melts”, the question “what is melting?”, and an arc from “melts” back to “ice”. Then a plain network box. A cat photo goes in and “cat” comes out, then the box is wiped, then a dog photo goes in and “dog” comes out. Then a second box with a loop on it, labelled RNN.*
+What kind of network can answer it? Let's first look at an ordinary neural network. A neural network is a program that learns from examples. Say you want it to tell cats from dogs. You don't write any rules for it. You show it thousands of photos, and you tell it which ones are cats and which ones are dogs. Slowly, it learns to tell them apart. Now show it two photos, one after the other. For the first one, it says cat. For the next one, it says dog. By then, it knows nothing about the first photo.
 
-## 3. Turning a word into numbers
+For photos, that is fine, because the second photo has nothing to do with the first one. But it doesn't work for our question. To know what is melting, the network has to remember ice when it reaches melts. So people built a network that has a memory. It is called a recurrent neural network, or RNN for short. Recurrent means happening again and again. We will see where that name comes from once we have built one.
 
-Let's start with the word ice. A computer can't do anything with a word. It can only work with numbers. So our first job is to turn ice into numbers. How does a real network do it? It has a long list of all the words it knows. There can be many thousands of words in it, and every word has its own place. Now suppose we want to show it the word ice. We go down the list until we find ice, and there we write a 1. In every other place, we write a 0. So we get a long column of zeros, with a single 1 in it. A list of numbers like this is called a vector. And because only one number in it is a 1, it is called a one-hot vector. In the real world, a network knows a huge number of words. But we want to understand how the network works inside, and for that we don't need all of them. So to keep it simple, let's say our network knows only two words, ice and melts. That means our column has only two places. The first place is for ice, and the second place is for melts. For ice, we write a 1 in the first place and a 0 in the second. So ice is 1, 0. For melts, it is the other way round. The first place gets a 0, and the second place gets a 1. So melts is 0, 1.
+*On the board: “ice melts”, the question “what is melting?”, and an arc from “melts” back to “ice”. The question goes into a small box that comes back later. Then an ordinary network, a cat photo and a dog photo one after the other, with the cat forgotten. Then the network with a loop on it, labelled RNN.*
+
+## 3. Turning words into one-hot vectors
+
+To read ice melts, our network has to start with the first word, ice. But a computer can't do anything with a word. It can only work with numbers. So before anything else, we have to turn ice into numbers.
+
+How does a real network do it? It has a long list of all the words it knows, and every word has its own place in the list. To show it the word ice, we go down the list until we find ice, and there we write a 1. In every other place, we write a 0. So we get a long column of zeros, with a single 1 in it. A list of numbers like this is called a vector. And because only one number in it is a 1, it is called a one-hot vector.
+
+In the real world, that list has a huge number of words. But we want to understand how the network works inside, and for that we don't need all of them. So to keep it simple, let's say our network knows only two words, ice and melts. Now our column has only two places, the first for ice and the second for melts. So ice is 1, 0, and melts is the other way round, 0, 1.
 
 *On the board: The long list of words is drawn one word at a time. A finger moves down to “ice”, the 1 is written, then the zeros. Then our short column with two places, filled in for ice and then for melts.*
 
-## 4. What the word itself is like
+## 4. The input matrix
 
-Look at 1, 0 again. What does it tell us about ice? Only that it is the first word in our list. It is like a roll number in a class. Roll number 1 tells you which student it is. But is that student tall? Is that student good at maths? The roll number can't tell you. It is the same here. 1, 0 doesn't tell the network that ice is cold, or that ice can melt. So we give every word a few more numbers. These numbers can say something about the word itself. In our network, every word gets two of them. Ice gets 0.3 and 0.2. Melts gets 0.6 and 0.6. In a minute, we will see where they come from. First, let's put them together. Here is the column for ice. Here is the column for melts. Put them side by side, and we get a small table. A table of numbers like this is called a matrix. Let's read it once. The first column belongs to ice, so it holds 0.3 and 0.2. The second column belongs to melts, so it holds 0.6 and 0.6. Every word comes into the network through this matrix, so we call it the input matrix.
+So the network can now tell which word it is reading. But does it know anything about that word? Think of a roll number in a class. Roll number 1 tells you which student it is. But is that student tall? Is that student good at maths? The roll number can't tell you. Our 1, 0 is just like that roll number. It doesn't tell the network that ice is cold, or that ice can melt.
+
+So we give every word a few more numbers, and these can say something about the word itself. In our network, every word gets two of them. Ice gets 0.3 and 0.2. Melts gets 0.6 and 0.6. Let's put the two columns side by side, ice first and then melts. Now we have a small table, and a table of numbers like this is called a matrix. Every word will come into the network through this matrix, so we call it the input matrix.
 
 *On the board: The column 1, 0 beside a student’s card with only a roll number, and “tall?” and “maths?” left blank. Then the two columns, which slide together into one matrix. Each column is ringed as it is read.*
 
-## 5. Where the numbers come from
+## 5. How the network learns its weights
 
-So who chose 0.3 and 0.2 for ice? Nobody did. The network found them by itself. Let's see how. In the beginning, the network knows nothing, so all its numbers are random. Now we give it a sentence to translate into French, say ice melts. With random numbers, the answer comes out as nonsense. So we show it the right answer. The network checks how wrong it was, and changes its numbers a little. Then it tries again. The answer is still wrong, but a little less wrong. So it changes the numbers a little more. It does this thousands of times, until the answers come out right. This is called training. And the numbers it found are called weights. So what does 0.3 mean? Does it mean cold? We can't say that, because nobody gave it a meaning. We only know that with these numbers, the network got the right answers.
+But who decided that ice should get 0.3 and 0.2? Nobody did. The network found these numbers by itself. In the beginning, it knows nothing, so all its numbers are random. Now we give it a sentence to translate into French, say our own ice melts. With random numbers, the answer comes out as nonsense. So we show it the right answer. The network checks how wrong it was, and changes its numbers a little. Then it tries again, and this time it is a little less wrong. It does this thousands of times, until the answers come out right. This is called training, and the numbers it found are called weights. So our input matrix is a weight matrix, and from now on we will call it the input weight matrix.
 
-*On the board: A matrix of random numbers, a nonsense translation with a cross, and the right answer beside it. The numbers change and it tries again, then “thousands of times”, then the final matrix with a tick.*
+So does 0.3 mean cold? We can't say that, because nobody gave it a meaning. We only know that with these numbers, the network got the right answers.
 
-## 6. The network reads ice
+*On the board: A matrix of random numbers, a nonsense translation with a cross, and the right answer beside it. The numbers change and it tries again, then “thousands of times”, then the final matrix with a tick. Under it, “input weight matrix”.*
 
-Now let's give ice to the network. We multiply the input matrix by 1, 0. We go one row at a time. In each row, the first number is multiplied by the 1, and the second number is multiplied by the 0. Then we add the two results. In the top row, 0.3 times 1 plus 0.6 times 0 gives us 0.3. The bottom row works the same way and gives 0.2. Have you seen these two numbers before? They are the column for ice. The 1 kept that column, and the 0 wiped out the other one. So all we did was pick the column for ice out of the table. In books, the numbers that we get for a word are called its embedding. Our embedding has two numbers. In a real network, it can have hundreds.
+## 6. Getting the embedding of ice
 
-*On the board: The input matrix times 1, 0, one row at a time. Arrows go from each number in the row to the number it is multiplied by. Every sum is written out. Then the column for ice is ringed, and the answer is labelled “embedding of ice”.*
+Now we have what we need to read the first word. We have its one-hot vector, 1, 0, and we have the input weight matrix, which holds the weights for both words. To get the weights for ice, we multiply the matrix by the vector.
 
-## 7. The network forgets
+We go one row at a time. In each row, the first number is multiplied by the 1, and the second number is multiplied by the 0. Then we add the two results. In the top row, 0.3 times 1 plus 0.6 times 0 gives us 0.3. The bottom row works the same way and gives 0.2. These are exactly the two weights for ice. So the one-hot vector simply picks the right column out of the matrix. The vector that we get for a word is called its embedding, so this is the embedding of ice. Ours has two numbers, and in a real network it can have hundreds.
 
-The next word is melts, and melts is 0, 1. We do the same thing again. This time we get 0.6, 0.6, the column for melts. Now stop here, and ask the network a simple question. What is melting? It can't tell you. All it has is 0.6, 0.6, and that is only melts. It could be ice, or butter, or snow. The first word is gone.
+*On the board: The input weight matrix times 1, 0, one row at a time. Arrows go from each number in the row to the number it is multiplied by. Every sum is written out. Then the column for ice is ringed, and the answer is labelled “embedding of ice”.*
 
-*On the board: the input matrix times 0, 1, with arrows between the numbers and every sum written out. Then the question “What is melting?” beside 0.6, 0.6, with ice, butter and snow and a question mark. The word ice is crossed out.*
+## 7. The network forgets ice
 
-## 8. Giving the network a memory
+Then comes melts. Its one-hot vector is 0, 1, so this time the multiplication picks the second column, and we get the embedding of melts. With that, our network has read the whole sentence.
 
-You don't read like that. When you reach melts, you are still holding ice. So let's give the network something to hold too. We will give it two numbers, and it will change them after every word. These two numbers are its memory. In books, you will see another name for it, the hidden state. Why hidden? Because it stays inside the network. The person using the network never sees it. Now let's follow this memory through our sentence. Before the first word, the network has read nothing. There is nothing to remember, so the memory is 0, 0. We call it h0. The h is for hidden, and the 0 means that no word has been read yet. Then ice comes in. One word has been read, so now the memory is called h1. Then melts comes in. Two words have been read, so now the memory is called h2. Let's go back to ice for a moment. Before ice, the memory was h0. We will call that the old memory. After ice, the memory is h1. We will call that the new memory. Now move on to melts. This time, h1 is the old memory, and h2 is the new one. So the new memory of one word becomes the old memory of the next word.
+Now remember why we are building it. When you read ice melts, you knew that ice was melting, because ice was still in your head. We want our network to know that too. So let's test it with the same question. What is melting?
 
-*On the board: The network box holding two numbers. Then the chain h0, h1, h2, drawn one box at a time. “Old” and “new” are written under h0 and h1, then moved along to h1 and h2.*
+To answer, it needs something from the word ice. But all it has now is the embedding of melts. So what melted could be ice, or butter, or snow. The network can't tell. The embedding of ice is gone, just as the first photo was gone when the second one came.
 
-## 9. The memory after ice
+*On the board: The input weight matrix times 0, 1, with arrows between the numbers and every sum written out. The answer is labelled “embedding of melts”. Then the slide “Does it remember ice?”. The sentence “ice melts” is written with the arc from the start, from “melts” back to “ice”, and “you knew: ice”. Below it, our network is asked “what is melting?”, beside the column 0.6, 0.6, labelled “embedding of melts”. Ice, butter and snow each get a question mark, and the embedding of ice is crossed out.*
 
-Let's fill in h1. The network has two things in front of it. One is the word, and we know that ice gives 0.3, 0.2. The other is the old memory, and that is 0, 0. How do we put them together? We add them. The old memory is still empty, so h1 is just 0.3, 0.2. Right now the memory holds ice and nothing else, because ice is all the network has read.
+## 8. The hidden state
 
-*On the board: the old memory 0, 0 plus the word 0.3, 0.2, with both sums written out. The answer goes into the box h1.*
+You could answer that question, because you were still holding ice when you reached melts. So our network needs a memory too. We give it a vector of two numbers that it keeps with it and updates after every word. This vector is called the hidden state. It is hidden because it stays inside the network, and we never see it in the output.
 
-## 10. How much should it keep?
+We write the hidden state as h. Before the first word, the network has read nothing, so we start with h0, which is all zeros. After ice, the hidden state becomes h1, and after melts, it becomes h2. Reading one word is called one time step, so our sentence takes two time steps.
 
-Now melts comes in. It gives 0.6, 0.6. And the network still holds the old memory, 0.3, 0.2. Should we just add them, as we did before? With two words, that would work. But think of a sentence with fifty words. If we keep adding every word in full, the pile gets bigger and bigger. Soon, the newest word is buried under all the old ones. So before the network adds a new word, it cuts the old memory down. How much should it keep? The simplest way is to keep the same share of both numbers, say one fifth. But then the new top number would come only from the old top. The new bottom number would come only from the old bottom. What the network has read is spread over both numbers, so each new number should look at both. So for the new top number, we need two shares. One says how much of the old top to take, and the other says how much of the old bottom. The new bottom number needs two shares of its own. That makes four numbers. Put them in a table, with one row for the new top and one row for the new bottom. That table is a matrix, and because it works on the memory, we call it the memory matrix. In our network, the top row is 0.2 and 0.1. So at the top, we keep 0.2 of the old top number and 0.1 of the old bottom number. The bottom row has the same two numbers. And why these values? Nobody chose them. They started as random numbers, and training changed them little by little, just like the numbers in the input matrix. They ended up small, so our network keeps only a little of what it read before.
+At each time step, the network combines two things, the previous hidden state and the embedding of the new word. The simplest way to combine them is to add them. In the first time step, h0 is all zeros, so h1 is just the embedding of ice. The hidden state now carries ice into the next time step.
 
-*On the board: A pile of words that grows until the new word is buried. Then the old memory, 0.3 and 0.2, with one arrow from each number to the new top number, and then two more to the new bottom number. Each arrow gets its share written on it. The four shares then move into a table, which becomes the memory matrix, with “old top” and “old bottom” above its columns. Then random numbers changing into 0.2 and 0.1.*
+*On the board: The network box holding two numbers, first labelled “memory”, then “hidden state”. Then the chain h0, h1, h2, with “time step 1: ice” and “time step 2: melts” on the arrows. Then one line, h0 plus the embedding of ice gives h1, as columns with both sums written out. Every column has its label, “h0”, “embedding of ice” and “h1”.*
 
-## 11. The memory after melts
+## 9. The recurrent weight matrix
 
-Let's work it out. The old memory is 0.3, 0.2. For the new top number, we take 0.2 of the 0.3 and 0.1 of the 0.2. That is 0.06 plus 0.02, so we keep 0.08. The bottom row has the same numbers, so it gives 0.08 too. Look at this small number, 0.08. It is all that is left of ice. Now add the new word to it. 0.08 plus 0.6 is 0.68, at the top and at the bottom. So h2 is 0.68, 0.68. Without a memory, we ended with 0.6, 0.6. Now we have 0.68, 0.68. That extra 0.08 came from ice. If the first word had been different, this number would be different too. This is how an RNN remembers.
+In the second time step, the previous hidden state is h1, and the new word is melts. Should we simply add them again? Here, that works. The first number in h1 is 0.3, and melts adds 0.6 to it, so the new word clearly changes the hidden state. But now think of a sentence of fifty words. Every word brings a small number like these, say 0.5, and it is added to the same total. After 49 words, that total is already 24.5. The last word also brings only 0.5, so the total moves from 24.5 to 25. That is a change of about two percent, so the network can hardly tell that a new word came in.
 
-*On the board: the memory matrix times 0.3, 0.2, with arrows between the numbers and every sum written out. The 0.08 is ringed and labelled “what is left of ice”. Then the addition of 0.6, 0.6, and the answer goes into the box h2. Below, 0.6 and 0.68 are compared.*
+The new word didn't get any smaller. The total it is added to became too big. So before we add a new embedding, we scale down the previous hidden state. We could multiply both of its numbers by the same small value. But then each number in the new hidden state would depend on only one number from the previous one. What the network has read is spread over both, so each new number should use both.
 
-## 12. One line for every word
+That means two weights for the first number and two for the second, which gives us a two by two matrix. The network uses it again at every time step, so it is called the recurrent weight matrix. Its weights are learned in training, just like the input weight matrix. In our network, both rows came out as 0.2 and 0.1. These are small weights, so only a little of the previous hidden state is kept.
 
-We have now done the same work for two words. Let's write it in one line, so that we can use it for any word. We need a letter for each thing. The memory is h. You know that one already. The word that comes in is x. For ice, x is the 1, 0 that we started with. The input matrix is U. And the memory matrix is W. Now, what is the new memory made of? First, there is the part we keep from the old memory. That is W times the old memory. Then there is the new word. That is U times the word. Add the two, and we have the new memory. Let's try it with our two words. The first word is ice, so we call it x1. And h1 is W times h0, plus U times x1. But wait. We didn't use W when we read ice. Did we make a mistake? No. The old memory was 0, 0, so there was nothing to keep. The second word is melts, so that is x2. And h2 is W times h1, plus U times x2. Now compare the two lines. The word changed, from x1 to x2. The old memory changed, from h0 to h1. But W is the same in both lines, and so is U. A sentence with fifty words would need fifty lines, and every line would use the same W and the same U. That is why the network is called recurrent.
+*On the board: First h1 plus the embedding of melts, with 0.3 growing to 0.9. Then a sentence of 50 words. A running total is written as the words come in, 0.5, 1.0, 1.5 and so on up to 24.5, beside a bar that grows with it. The last word adds a thin slice, 24.5 + 0.5 = 25, labelled “only 2% more”. Then h1 on the left and the new hidden state on the right, with two arrows into each new number. The four weights on the arrows move into a two by two matrix, labelled “recurrent weight matrix”. Random numbers change into 0.2 and 0.1.*
 
-*On the board: The four letters, each with its name and its actual values. W is the matrix with rows 0.2, 0.1 and 0.2, 0.1. U is the matrix with rows 0.3, 0.6 and 0.2, 0.6. For ice, x is the column 1, 0, and h is the memory column, 0, 0 before the first word. The line is built piece by piece: W and the old memory, then U and the word. Then the line for ice and the line for melts, each with its values written under the letters. For ice, W times 0, 0 plus U times 1, 0 gives h1 = 0.3, 0.2. For melts, W times 0.3, 0.2 plus U times 0, 1 is 0.08, 0.08 plus 0.6, 0.6, which gives h2 = 0.68, 0.68. W and U are ringed in both lines, because their values are the same.*
+## 10. Calculating the hidden state after melts
 
-## 13. Why we need the bias
+Now we can calculate h2. It is made from two things, h1, which carries ice, and the embedding of melts. First, we multiply the recurrent weight matrix by h1, one row at a time. The first row gives 0.2 times 0.3 plus 0.1 times 0.2, which is 0.08. The second row has the same weights, so it gives 0.08 as well. This is h1 after scaling it down, so it is the part of ice that we keep.
 
-Think of a taxi fare. The taxi charges 20 rupees for every kilometre, but the meter already shows 50 before it moves. That 50 is a starting amount, and no price per kilometre can produce it. It has to be added separately. Our network has the same gap. W and U only multiply, so if the old memory and the word are both zero, the new memory is stuck at zero. So we add a starting amount here too, and we call it the bias. In books, it is the plus b at the end of the line. It is the same for every word, and the network learns it in training, just like W and U. Our small network works without one, so we will leave it out.
+To this, we add the embedding of melts, and the new hidden state, h2, is 0.68, 0.68.
 
-*On the board: One slide. On the left, a taxi and its meter showing 50 at 0 kilometres, and the line fare = 20 × km + 50, with the 50 ringed as the starting amount. On the right, new memory = W × old memory + U × word + b, with the b ringed in the same colour.*
+Now let's go back to our question. What is melting? Without a hidden state, the network had only the embedding of melts, and ice was gone. Now h2 has an extra 0.08, and that came from ice. If the first word had been different, h2 would be different too. So the hidden state after melts still carries something of ice, and this is how an RNN remembers.
 
-## 14. When the memory gets too big
+*On the board: The chain h0, h1, h2 stays in a small strip at the top, with h1 and h2 ringed for this time step. The recurrent weight matrix times h1, with arrows for the current row and every sum written out, giving 0.08, 0.08, labelled “recurrent weight matrix × h1 (kept from ice)”. This column stays on the board. Then plus the column 0.6, 0.6, labelled “embedding of melts”, gives 0.68, 0.68, labelled “h2, the new hidden state”, with both sums written out. Then the box “what is melting?” comes back, with the embedding of melts beside h2, and an arrow from the extra 0.08 to ice.*
 
-There is one problem left. The memory goes through the memory matrix at every word. In our network, the numbers in that matrix are small, so the old words fade. But these numbers come from training, and training can also give a bigger number, such as 1.5. What happens then? Let's try it. To keep it simple, take a memory with just one number, and say it already holds a 1. And let the words add nothing, so that we watch only the memory. Every word multiplies the memory by 1.5. So after the first word, it is 1.5. After the second word, it is 2.25. After the third word, it is 3.375. Every time, the memory gets bigger. After twenty words, it is more than 3,300. Now a new word comes in, and it adds 0.6. What is 0.6 next to 3,300? Almost nothing. It is like someone whispering to you at a loud concert. The word is there, but the network can't hear it.
+## 11. The hidden state formula
 
-*On the board: The multiplications, one under the other, and a bar that grows each time until it leaves the board. A tiny 0.6 beside it, and someone whispering beside a big loudspeaker.*
+We calculated the hidden state in the same way at both time steps, so we can write that calculation as a formula. It will work for a sentence of any length. The input at a time step is x, which is the one-hot vector of the word. The input weight matrix is U, and the recurrent weight matrix is W.
 
-## 15. What comes next
+If the current time step is t, then the previous one is t minus 1. So the hidden state at t is W times the hidden state at t minus 1, plus U times the input at t. The first part is what we keep from the previous hidden state. The second part is the embedding of the new word.
 
-So our network can remember now, but its memory can grow too big. We will learn how to fix that in the next video, with a small calculation called tanh.
+Now look at what changes from one time step to the next. The input changes, and the hidden state changes, but W and U stay the same. A sentence of fifty words uses the same W and the same U fifty times. This is called weight sharing. And because the same step happens again and again, the network is called recurrent.
 
-*On the board: The memory bar that grew too big, going into a box marked tanh and coming out small. Then “Next video: tanh”.*
+*On the board: The formula hₜ = W hₜ₋₁ + U xₜ, built piece by piece. Under each letter are its name and its actual values for the second time step, so W has rows 0.2, 0.1 and 0.2, 0.1, h1 is 0.3, 0.2, U has rows 0.3, 0.6 and 0.2, 0.6, and x2 is 0, 1. Then the two time steps one under the other, each with its values and its full calculation, and W and U ringed and labelled “weight sharing”.*
+
+## 12. The bias
+
+One thing is still missing from this formula. W multiplies the hidden state, and U multiplies the input. So if both of those are zero, the new hidden state is always zero, whatever weights the network learns.
+
+A taxi fare shows us how to fix it. The taxi charges 20 rupees for every kilometre, but the meter already shows 50 before it moves. No price per kilometre can produce that 50, so it is added separately, as a starting amount. In our formula, this starting amount is called the bias, and we write it as plus b. It is also learned in training, and it is the same at every time step. Our small network works without one, so we will leave it out.
+
+*On the board: One slide. On the left, a taxi with its meter showing 50 at 0 kilometres, and fare = 20 × km + 50, with the 50 ringed. On the right, hₜ = W hₜ₋₁ + U xₜ + b, with the b ringed in the same colour.*
+
+## 13. When the hidden state gets too big
+
+Now let's look at W once more. We brought it in to stop the hidden state from growing, and in our network it does that, because its weights are small. But the weights come from training. What if training gives us a bigger weight, such as 1.5?
+
+To see what happens, let's take the smallest case, a hidden state with just one number. Then W is also just one number, and here it is 1.5. Let's say h0 is 1 this time, and leave the inputs out, so that we watch only W. At every time step, the previous hidden state is multiplied by W. So h1 is 1.5, h2 is 2.25, and by h20 it is more than 3,300.
+
+So the problem we saw with fifty words is back, and it is much worse. If the next word adds only 0.6 to a hidden state of 3,300, it makes almost no difference. It is like someone whispering to you at a loud concert. The word is there, but the network can hardly notice it.
+
+*On the board: W with its small weights and a small hidden state. Then “W = 1.5 (recurrent weight)” and “h0 = 1 (hidden state)”, in two colours. The steps are written one under the other, h1 = W × h0 = 1.5 × 1 = 1.5, h2 = W × h1 = 1.5 × 1.5 = 2.25, h3 = W × h2 = 1.5 × 2.25 = 3.375, and so on to h20, more than 3,300. Beside them, a bar for each hidden state, labelled h0, h1, h2, h3 and h20, and the last one goes past the edge of the board. A tiny 0.6 beside it, labelled “embedding of the next word”, and someone whispering beside a big loudspeaker.*
+
+## 14. What comes next
+
+So our network can remember now, but its hidden state can grow too big. We will learn how to fix that in the next video, with a function called tanh.
+
+*On the board: The hidden state that grew too big, going into a box marked tanh and coming out small. Then “Next video: tanh”.*
