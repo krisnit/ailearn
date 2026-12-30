@@ -52,55 +52,61 @@ What about the input? The encoder's input was the next English word. The decoder
 
 So the decoder can get four different inputs, START, la, glace and fond. Each one needs a one-hot vector, now with four places. START is the first place, la is the second, and then glace and fond.
 
-Our hidden state has two numbers, so every input needs an embedding of two numbers. These embeddings are the four columns of the decoder's input weight matrix, just as we saw with the encoder. These weights were also learned in training, and some of them came out negative.
+Our hidden state has two numbers, so every input needs an embedding of two numbers. These embeddings are the four columns of the decoder's input weight matrix, just as we saw with the encoder.
+
+Where do the values come from? We trained the encoder and the decoder together on one example, ice melts and its translation, la glace fond. The weights began as random numbers, and even the first word came out wrong. So all of them were changed a little, 4,000 times, and each change brought the output closer to the right translation. When we finish the theory, we will run this training ourselves in Google Colab. For now, let's follow the trained network.
 
 START has its 1 in the first place, so it picks the first column. Its embedding is 0.7 and minus 0.7.
 
-*On the board: The four one-hot vectors as columns, labelled START, la, glace and fond. Then the decoder's input weight matrix with its columns labelled, rows 0.7, −0.4, −0.4, 0.4 and −0.7, −0.4, 0.4, 0.4. Then the matrix times the one-hot vector of START, with the 1 picking out the first column and both sums written out, 0.7 × 1 + (−0.4) × 0 + (−0.4) × 0 + 0.4 × 0 = 0.7 and −0.7 × 1 + (−0.4) × 0 + 0.4 × 0 + 0.4 × 0 = −0.7. The result is labelled “embedding of START”.*
+*On the board: The four one-hot vectors as columns, labelled START, la, glace and fond. Then the decoder's input weight matrix with its columns labelled, first filled with random numbers, with “ice melts → la glace fond” beside it and “changed a little, 4,000 times”, and then with the trained values, rows 0.7, −0.4, −0.4, 0.4 and −0.7, −0.4, 0.4, 0.4. A small label says “coming up: train it in Google Colab”. Then the matrix times the one-hot vector of START, with the 1 picking out the first column and both sums written out, 0.7 × 1 + (−0.4) × 0 + (−0.4) × 0 + 0.4 × 0 = 0.7 and −0.7 × 1 + (−0.4) × 0 + 0.4 × 0 + 0.4 × 0 = −0.7. The result is labelled “embedding of START”.*
 
 ## 7. The decoder's first hidden state
 
-Next, the decoder needs its own recurrent weight matrix. The hidden state has two numbers, so it is a two by two matrix, as before. Its first row is 0 and 1.5. So the first new number comes only from the second number of the previous hidden state, multiplied by 1.5. The second row is minus 1.6 and 0. So the second new number comes only from the first one, and its sign gets flipped. Training chose these weights, and in a few minutes we will see why they are so useful.
+Next comes the decoder's recurrent weight matrix, which is two by two as before. Its first row is 0 and 1.5. Because of the 0, the first number of the previous hidden state adds nothing, and only the second one counts. The second row is minus 1.6 and 0. There, only the first number counts, and its sign gets flipped. In a few minutes, we will see what these weights do for the translation.
 
 Now we multiply this matrix by s0, the context vector. The rest is the same as in the encoder. We add the embedding of START, and then each number goes through tanh. This gives the decoder's first hidden state, s1, which is 0.92, minus 0.93.
 
-*On the board: The decoder's recurrent weight matrix, rows 0, 1.5 and −1.6, 0, times s0 = 0.59, 0.59, with arrows for the current row. The sums are 0 × 0.59 + 1.5 × 0.59 = 0.885 ≈ 0.89 and −1.6 × 0.59 + 0 × 0.59 = −0.944 ≈ −0.94, labelled “recurrent weight matrix × s0”. Then plus the embedding of START, 0.89 + 0.7 = 1.59 and −0.94 − 0.7 = −1.64. Then tanh(1.59) = 0.92 and tanh(−1.64) = −0.93, labelled “s1”.*
+*On the board: The decoder's recurrent weight matrix, rows 0, 1.5 and −1.6, 0, times s0 = 0.59, 0.59, with arrows for the current row. Beside the first row, “new 1st number = 0 × previous 1st number + 1.5 × previous 2nd number”, and the same for the second row. The sums are 0 × 0.59 + 1.5 × 0.59 = 0.885 ≈ 0.89 and −1.6 × 0.59 + 0 × 0.59 = −0.944 ≈ −0.94, labelled “recurrent weight matrix × s0”. Then plus the embedding of START, 0.89 + 0.7 = 1.59 and −0.94 − 0.7 = −1.64. Then tanh(1.59) = 0.92 and tanh(−1.64) = −0.93, labelled “s1”.*
 
 ## 8. The output weight matrix
 
-So we have s1, but it is just two numbers. Which French word is it? The decoder has to choose one of the words it knows, la, glace or fond. It also needs a way to say that the sentence is finished, or it would go on writing forever. So we give it one more choice, called END. START is only an input, so it is not a choice here.
+So we have s1, but it is just two numbers, and we need a word. The decoder can choose la, glace or fond. It also needs a way to say that the sentence is finished, or it would go on writing forever. So we give it one more choice, called END.
 
-Now there are four choices. To choose one, we need a score for each, so that the highest score wins. How do we get four scores from the two numbers in s1? With another matrix. Each score has to look at both numbers of s1, so each choice needs two weights. That makes four rows, one for each choice, and two columns. This is called the output weight matrix, and we write it as V. Its weights are also learned in training.
+How can it choose one of these four using s1? It gives each of them a score, which says how well that word fits the hidden state. The highest score wins. These scores are called logits. A logit can be any number, even a negative one, so it means something only next to the other logits.
 
-In the real world, the decoder knows far more words. One of those 2014 networks could write 80,000 different French words, so it needed a score for every one of them.
+To get four logits from two numbers, we need another matrix. Each logit has to look at both numbers of s1, so each choice needs two weights. That makes four rows, one for each choice, and two columns. This is called the output weight matrix, and we write it as V.
 
-*On the board: s1 = 0.92, −0.93 with a question mark, and the four choices la, glace, fond and END. Then four empty score boxes joined to the two numbers of s1. Then V with its rows labelled la, glace, fond and END, and the values 2.0, −2.0, then −1.9, −1.9, then −1.9, 1.9, then 1.9, 1.9. Below, “real world: 80,000 words, 80,000 rows”.*
+So the decoder has three weight matrices. U brings in the input word, and W brings in the previous hidden state. V turns the new hidden state into logits.
 
-## 9. Scoring the words
+In the real world, the decoder knows far more words. One of those 2014 networks could write 80,000 different French words, so it needed a logit for every one of them.
 
-Let's calculate the score for la. We multiply its row in V by s1, and we get 3.70.
+*On the board: s1 = 0.92, −0.93 with a question mark, and the four choices la, glace, fond and END. Then four empty boxes labelled “logits”, joined to the two numbers of s1, with “any number, + or −” and “compare them, the highest wins”. Then the output weight matrix, V, with its rows labelled la, glace, fond and END, and the values 2.0, −2.0, then −1.9, −1.9, then −1.9, 1.9, then 1.9, 1.9. Then one time step as a chain, input word → U, previous hidden state → W, both into the new hidden state, then → V → logits. Below, “real world: 80,000 words, 80,000 rows”.*
 
-Why did la get such a high score? Look at the signs. The row for la is positive and then negative, and s1 is also positive and then negative. When the signs match, both products are positive, and they add up. The row for fond has exactly the opposite signs. So both of its products are negative, and its score is minus 3.52.
+## 9. Calculating the logits
 
-For glace and END, only one of the two signs matches. So one product is positive, the other is negative, and they almost cancel. Glace gets 0.02 and END gets minus 0.02.
+Let's calculate the logit for la. We multiply its row in the output weight matrix by s1, and we get 3.70.
 
-These scores are called logits. The highest logit is for la, so the decoder writes la.
+Why is it so high? Look at the signs. The row for la is positive and then negative, and so is s1. When the signs match, both products are positive, and they add up. So each row is like a description of the hidden state that its word is waiting for.
+
+The row for fond has exactly the opposite signs, so both products are negative, and its logit is minus 3.52. For glace and END, only one of the two signs matches. So their two products almost cancel, and both logits are close to zero.
+
+The highest logit is for la, so the decoder chooses la and writes it.
 
 But did the context vector have any say in this? Let's change it and see. Suppose the encoder had read another sentence and given us minus 0.59, minus 0.59. The weights and START are the same. But now s1 comes out as minus 0.18, 0.24, and the highest logit is for fond. So the first word really does depend on what the encoder read.
 
-*On the board: V times s1, with arrows for the current row. The four sums are written out, la 2.0 × 0.92 + (−2.0) × (−0.93) = 1.840 + 1.860 = 3.70, glace −1.9 × 0.92 + (−1.9) × (−0.93) = −1.748 + 1.767 = 0.02, fond −1.9 × 0.92 + 1.9 × (−0.93) = −1.748 − 1.767 = −3.52, END 1.9 × 0.92 + 1.9 × (−0.93) = 1.748 − 1.767 = −0.02. Beside each row, its two signs next to the signs of s1, with ticks where they match. The column of results is labelled “logits”. 3.70 is ringed, and la goes into the first empty place. Then a second slide, “A different context vector”, with s0 = −0.59, −0.59. The sums are 1.5 × (−0.59) + 0.7 = −0.885 + 0.7 = −0.185 and −1.6 × (−0.59) − 0.7 = 0.944 − 0.7 = 0.244, and tanh gives s1 = −0.18, 0.24. The logits are la −0.36 − 0.48 = −0.84, glace 0.342 − 0.456 = −0.11, fond 0.342 + 0.456 = 0.80, END −0.342 + 0.456 = 0.11, and 0.80 is ringed.*
+*On the board: The output weight matrix, V, times s1, with arrows for the current row. The four sums are written out, la 2.0 × 0.92 + (−2.0) × (−0.93) = 1.840 + 1.860 = 3.70, glace −1.9 × 0.92 + (−1.9) × (−0.93) = −1.748 + 1.767 = 0.02, fond −1.9 × 0.92 + 1.9 × (−0.93) = −1.748 − 1.767 = −3.52, END 1.9 × 0.92 + 1.9 × (−0.93) = 1.748 − 1.767 = −0.02. Beside each row, its two signs next to the signs of s1, with ticks where they match. The column of results is labelled “logits”. 3.70 is ringed, and la goes into the first empty place. Then a second slide, “A different context vector”, with s0 = −0.59, −0.59. The sums are 1.5 × (−0.59) + 0.7 = −0.885 + 0.7 = −0.185 and −1.6 × (−0.59) − 0.7 = 0.944 − 0.7 = 0.244, and tanh gives s1 = −0.18, 0.24. The logits are la −0.36 − 0.48 = −0.84, glace 0.342 − 0.456 = −0.11, fond 0.342 + 0.456 = 0.80, END −0.342 + 0.456 = 0.11, and 0.80 is ringed.*
 
 ## 10. Feeding the word back in
 
-Now the decoder needs the second word. It carries s1 to the next time step, just as any RNN carries its hidden state. But why did we say that its input is the word it just wrote?
+Now the decoder needs the second word. It carries s1 to the next time step, just as any RNN carries its hidden state. And its input is la, the word it has just chosen.
 
-s1 gives a score to every word, but it doesn't say which word was picked. In real translation, two words can both be right. You eat can be tu manges or vous mangez in French. If the decoder picked tu, the next word must be manges, and if it picked vous, it must be mangez. So it has to know which word it picked, and that is why we give the word back as the next input.
+But the decoder chose la itself, so why do we have to tell it? Look at the order in which things happened. First we calculated s1, then we got the logits from it, and only after that la was chosen. So the choice is not part of s1.
 
-In our sentence, the input is now la, and the previous hidden state is s1. la picks the second column of the input weight matrix. The rest is the calculation we did for START, and s2 comes out as minus 0.95, minus 0.95.
+And the next word depends on that choice. You eat can be tu manges or vous mangez in French, and both are right. If the decoder chose tu, the next word must be manges, and if it chose vous, it must be mangez. That is why the chosen word always goes back in as the next input.
 
-Which row of V has two negative signs? It is the row for glace. It gets 3.61, and the others are zero or below. So the second word is glace.
+In our sentence, la picks the second column of the input weight matrix. The rest is the calculation we did for START, and s2 comes out as minus 0.95, minus 0.95. Which word is waiting for two negative numbers? It is glace, and its logit is 3.61, the highest of the four. So the second word is glace.
 
-*On the board: “you eat” splitting into tu → manges and vous → mangez. Then an arrow from la, just written, back to the input of the second time step. Then the full calculation, with the embedding of la −0.4, −0.4. The recurrent weight matrix × s1 is 1.5 × (−0.93) = −1.395 and −1.6 × 0.92 = −1.472. The sums are −1.395 − 0.4 = −1.795 and −1.472 − 0.4 = −1.872. Then tanh gives s2 = −0.95, −0.95. Then V × s2 with every sum, la −1.90 + 1.90 = 0, glace 1.805 + 1.805 = 3.61, fond 1.805 − 1.805 = 0, END −1.805 − 1.805 = −3.61. 3.61 is ringed, and glace goes into the second place.*
+*On the board: The first time step as a chain, START → s1 → logits → la, with “s1 is ready” marked before “la is chosen”. Then “you eat” splitting into tu → manges and vous → mangez. Then an arrow from la, just written, back to the input of the second time step. Then the full calculation, with the embedding of la −0.4, −0.4. The recurrent weight matrix × s1 is 1.5 × (−0.93) = −1.395 and −1.6 × 0.92 = −1.472. The sums are −1.395 − 0.4 = −1.795 and −1.472 − 0.4 = −1.872. Then tanh gives s2 = −0.95, −0.95. Then the output weight matrix × s2 with every sum, la −1.90 + 1.90 = 0, glace 1.805 + 1.805 = 3.61, fond 1.805 − 1.805 = 0, END −1.805 − 1.805 = −3.61. 3.61 is ringed, and glace goes into the second place.*
 
 ## 11. Finishing the sentence
 
