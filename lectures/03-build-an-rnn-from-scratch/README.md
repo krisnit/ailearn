@@ -1,7 +1,7 @@
 # Lecture 3: Build an RNN from Scratch
 
 
-The videos for this lecture are short, one per topic. Ready so far: [How an RNN Remembers](02-how-an-rnn-remembers/README.md), [How tanh Controls the Hidden State](03-how-tanh-controls-the-hidden-state/README.md) and [How an Encoder and a Decoder Translate](04-how-an-encoder-and-a-decoder-translate/README.md).
+The videos for this lecture are short, one per topic. Ready so far: [How an RNN Remembers](02-how-an-rnn-remembers/README.md), [How tanh Controls the Hidden State](03-how-tanh-controls-the-hidden-state/README.md), [How an Encoder and a Decoder Translate](04-how-an-encoder-and-a-decoder-translate/README.md) and [How Softmax Turns Logits into Probabilities](05-how-softmax-turns-logits-into-probabilities/README.md).
 
 [Read the script of the first, full-length video](script.md)
 
