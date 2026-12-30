@@ -1,7 +1,7 @@
 # Lecture 3: Build an RNN from Scratch
 
 
-The videos for this lecture are short, one per topic. Ready so far: [How an RNN Remembers](02-how-an-rnn-remembers/README.md).
+The videos for this lecture are short, one per topic. Ready so far: [How an RNN Remembers](02-how-an-rnn-remembers/README.md) and [How tanh Controls the Hidden State](03-how-tanh-controls-the-hidden-state/README.md).
 
 [Read the script of the first, full-length video](script.md)
 
