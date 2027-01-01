@@ -6,7 +6,7 @@ Inference engineering is the work of running a trained model for real users so t
 
 ![Course map: modules 0 to 2 explain one request, 3 and 4 serve many users, 5 and 6 make it faster and cheaper, and 7 runs it in production. An advanced course comes later.](images/course-map.png)
 
-**Who it is for:** engineering students who know Python and how a neural network is trained. No GPU, CUDA or Kubernetes experience is needed.
+**Who it is for:** engineering students who know Python and how to multiply a matrix by a vector. Everything about language models is explained from the start. No GPU, CUDA or Kubernetes experience is needed.
 
 **By the end, you can:**
 
@@ -26,13 +26,13 @@ Inference engineering is the work of running a trained model for real users so t
 
 Every lesson answers a question left open by the one before it. Each finished lesson gets its own folder, such as `module-0/01-attention/`, and is linked from its table below.
 
-### Module 0: From RNNs to transformers
+### Module 0: The model we will serve
 
-The RNN had to squeeze a whole sentence into one hidden state. Today’s language models removed that limit, and we need to know how before we can serve one.
+Our chatbot runs on a language model, and today’s language models are transformers. Before we can make one fast, we need to know what it calculates.
 
 | Lesson | Question | What it covers |
 | --- | --- | --- |
-| 0.1 Attention | How can a word look back at every earlier word? | The fixed-size bottleneck, query, key and value, attention scores, a full worked example |
+| 0.1 Attention | How can a word look back at every earlier word? | Embeddings, why a word needs the words before it, query, key and value, attention scores, a full worked example |
 | 0.2 Inside a transformer | What are the billions of parameters doing? | Multiple heads, causal mask, positions, feed-forward layer, residual connections, stacking blocks, counting parameters |
 | 0.3 From text to tokens and back | How does the model read a question and pick a word? | Tokenizer, token IDs, embeddings, chat templates, logits, temperature, top-k and top-p |
 
@@ -201,7 +201,7 @@ University courses go deeper but expect more background. Stanford’s [CS336](ht
 
 **Two choices made here:**
 
-- Several of these sources assume you already know transformers. Module 0 is added because our lectures so far stop at RNNs and training.
+- Several of these sources assume you already know transformers. Module 0 is added so that this course can be followed on its own.
 - Kernels and parallelism get one introductory lesson each, and their inner workings are kept for an advanced course. A beginner needs to know when they matter, but can run a good service without building them.
 
 **Link to jobs:** a [review of ten inference engineer postings](https://www.masaischool.com/blog/inference-engineer-role-skills-and-how-to-prepare/) found Python in all ten, vLLM and CUDA in nine, batching in eight, and quantization, KV cache and speculative decoding in seven each. Kubernetes appeared in five. None of the postings were in India, and CUDA’s high count is a good reason to continue to the advanced course if you want such a job.
