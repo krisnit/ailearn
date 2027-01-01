@@ -32,7 +32,7 @@ Our chatbot runs on a language model, and today’s language models are transfor
 
 | Lesson | Question | What it covers |
 | --- | --- | --- |
-| 0.1 Attention | How can a word look back at every earlier word? | Embeddings, why a word needs the words before it, query, key and value, attention scores, a full worked example |
+| 0.1 Attention | How can a word look back at every earlier word? | Embeddings, what earlier models lacked (fixed windows, RNNs and LSTMs), query, key and value, attention scores, a full worked example |
 | 0.2 Inside a transformer | What are the billions of parameters doing? | Multiple heads, causal mask, positions, feed-forward layer, residual connections, stacking blocks, counting parameters |
 | 0.3 From text to tokens and back | How does the model read a question and pick a word? | Tokenizer, token IDs, embeddings, chat templates, logits, temperature, top-k and top-p |
 
