@@ -1,0 +1,1027 @@
+1
+00:00:03,920 --> 00:00:04,910
+Hello.
+
+2
+00:00:04,910 --> 00:00:08,380
+In this video, we will see how attention helps a model
+
+3
+00:00:08,380 --> 00:00:12,340
+understand a word by looking back at the earlier words.
+
+4
+00:00:12,340 --> 00:00:14,240
+We will follow two short messages
+
+5
+00:00:14,240 --> 00:00:17,680
+that guests send to a hotel booking chatbot.
+
+6
+00:00:18,960 --> 00:00:23,520
+Suppose a guest sends only one word to the chatbot, mouse.
+
+7
+00:00:23,520 --> 00:00:25,830
+What should the chatbot do?
+
+8
+00:00:25,830 --> 00:00:29,960
+It could be the small animal, or the one you use with a computer.
+
+9
+00:00:29,960 --> 00:00:33,190
+From this word alone, nobody can say.
+
+10
+00:00:34,480 --> 00:00:36,770
+Now here is the full message.
+
+11
+00:00:36,770 --> 00:00:39,520
+The kitchen for guests has a mouse.
+
+12
+00:00:39,520 --> 00:00:44,120
+So it is the animal, and the hotel has to do something about it.
+
+13
+00:00:44,120 --> 00:00:46,500
+Let's change just one word.
+
+14
+00:00:46,500 --> 00:00:49,400
+The computer for guests has a mouse.
+
+15
+00:00:49,400 --> 00:00:53,530
+Now it is the device, and there is nothing to worry about.
+
+16
+00:00:53,530 --> 00:00:57,590
+The word mouse is exactly the same in both messages.
+
+17
+00:00:57,590 --> 00:00:59,270
+You knew what it meant only
+
+18
+00:00:59,270 --> 00:01:03,890
+because you looked back at an earlier word, kitchen or computer.
+
+19
+00:01:03,890 --> 00:01:06,240
+How can a model do the same?
+
+20
+00:01:07,440 --> 00:01:11,840
+A model works with numbers, so every word first becomes a vector
+
+21
+00:01:11,840 --> 00:01:13,970
+which is called its embedding.
+
+22
+00:01:13,970 --> 00:01:16,990
+The model learns these numbers in training.
+
+23
+00:01:16,990 --> 00:01:20,740
+After that, mouse has the same embedding in every message
+
+24
+00:01:20,740 --> 00:01:24,330
+whether it is in a kitchen or next to a computer.
+
+25
+00:01:24,330 --> 00:01:28,050
+So the embedding alone can't tell us which mouse it is.
+
+26
+00:01:28,050 --> 00:01:30,580
+That information is in the earlier words
+
+27
+00:01:30,580 --> 00:01:33,300
+and the model needs a way to use them.
+
+28
+00:01:34,600 --> 00:01:38,060
+The simplest way is to give the model the last few words
+
+29
+00:01:38,060 --> 00:01:39,760
+let's say four.
+
+30
+00:01:39,760 --> 00:01:45,020
+In our first message, they are for, guests, has and a.
+
+31
+00:01:45,020 --> 00:01:48,980
+Kitchen is outside them, so the model never sees it.
+
+32
+00:01:50,310 --> 00:01:53,080
+An RNN doesn't have this limit.
+
+33
+00:01:53,080 --> 00:01:56,510
+It reads the words one by one, and its hidden state carries
+
+34
+00:01:56,510 --> 00:02:00,600
+something from each of them, so kitchen can reach mouse.
+
+35
+00:02:00,600 --> 00:02:03,610
+But the hidden state has a fixed size.
+
+36
+00:02:03,610 --> 00:02:06,900
+It is like one small card for all your notes.
+
+37
+00:02:06,900 --> 00:02:09,260
+Our seven words may fit on it.
+
+38
+00:02:09,260 --> 00:02:13,430
+But a booking policy of 500 words has to fit on the same card
+
+39
+00:02:13,430 --> 00:02:16,140
+so many details get lost.
+
+40
+00:02:16,140 --> 00:02:19,630
+The RNN also has to decide too early.
+
+41
+00:02:19,630 --> 00:02:21,010
+When it reads kitchen
+
+42
+00:02:21,010 --> 00:02:24,530
+it doesn't know yet that a word like mouse will follow.
+
+43
+00:02:24,530 --> 00:02:29,000
+So it must choose what to keep before it knows what it will need.
+
+44
+00:02:29,000 --> 00:02:30,620
+And it is slow.
+
+45
+00:02:30,620 --> 00:02:33,130
+Each hidden state needs the one before it
+
+46
+00:02:33,130 --> 00:02:35,680
+so the words have to wait in a line.
+
+47
+00:02:35,680 --> 00:02:39,660
+A GPU is fast because it does many calculations together
+
+48
+00:02:39,660 --> 00:02:41,810
+but here it can't.
+
+49
+00:02:41,810 --> 00:02:44,180
+An LSTM is an improved RNN
+
+50
+00:02:44,180 --> 00:02:47,480
+that can hold on to an important word for longer.
+
+51
+00:02:47,480 --> 00:02:50,000
+But its memory also has a fixed size
+
+52
+00:02:50,000 --> 00:02:52,650
+and the words still wait in a line.
+
+53
+00:02:53,860 --> 00:02:55,610
+All of these models either cut off
+
+54
+00:02:55,610 --> 00:02:58,740
+the past or squeeze it into one memory.
+
+55
+00:02:58,740 --> 00:03:00,480
+So let's not do that.
+
+56
+00:03:00,480 --> 00:03:02,650
+We keep a vector for every word
+
+57
+00:03:02,650 --> 00:03:06,610
+and when we reach mouse, we let it look back at all of them.
+
+58
+00:03:06,610 --> 00:03:09,210
+This is called attention.
+
+59
+00:03:10,420 --> 00:03:16,460
+In 2014, attention was added to an RNN that translated sentences.
+
+60
+00:03:16,460 --> 00:03:18,470
+While writing each new word
+
+61
+00:03:18,470 --> 00:03:22,480
+it could look back at every word of the original sentence.
+
+62
+00:03:22,480 --> 00:03:24,520
+Then in 2017
+
+63
+00:03:24,520 --> 00:03:29,520
+a paper called Attention Is All You Need removed the RNN.
+
+64
+00:03:29,520 --> 00:03:32,860
+Now the words of the same text look at each other
+
+65
+00:03:32,860 --> 00:03:35,760
+and this is called self-attention.
+
+66
+00:03:35,760 --> 00:03:37,830
+This model is the transformer
+
+67
+00:03:37,830 --> 00:03:41,730
+and most of today's large language models are built on it.
+
+68
+00:03:42,920 --> 00:03:45,930
+In the real world, an embedding has hundreds or
+
+69
+00:03:45,930 --> 00:03:50,660
+thousands of numbers, and every word of the message takes part.
+
+70
+00:03:50,660 --> 00:03:54,740
+But to understand how attention works, we don't need that many.
+
+71
+00:03:54,740 --> 00:03:59,550
+So let's take the first message, keep only the words kitchen, guests
+
+72
+00:03:59,550 --> 00:04:04,480
+and mouse, and give each one an embedding of two numbers.
+
+73
+00:04:04,480 --> 00:04:07,920
+A real model finds all its numbers in training.
+
+74
+00:04:07,920 --> 00:04:11,770
+They begin as random numbers, and they are changed a little, again
+
+75
+00:04:11,770 --> 00:04:16,310
+and again, so that the model gets better at predicting the next word.
+
+76
+00:04:16,310 --> 00:04:20,480
+I have chosen ours by hand, so that the sums stay easy.
+
+77
+00:04:20,480 --> 00:04:23,040
+Kitchen is 2, 0.
+
+78
+00:04:23,040 --> 00:04:25,760
+Guests is 0, 2.
+
+79
+00:04:25,760 --> 00:04:28,510
+And mouse is 0, 1.
+
+80
+00:04:29,820 --> 00:04:31,750
+We want to give mouse a new vector
+
+81
+00:04:31,750 --> 00:04:34,590
+that also carries something from kitchen.
+
+82
+00:04:34,590 --> 00:04:39,100
+To make it, we have to mix the vectors of the earlier words into one.
+
+83
+00:04:39,100 --> 00:04:42,050
+Let's try it with just kitchen and guests.
+
+84
+00:04:42,050 --> 00:04:44,800
+The simplest way is a plain average
+
+85
+00:04:44,800 --> 00:04:47,240
+where each word counts for half.
+
+86
+00:04:47,240 --> 00:04:52,790
+We get 1, 1, which is exactly halfway between kitchen and guests.
+
+87
+00:04:52,790 --> 00:04:55,540
+But guests tells us nothing about the mouse
+
+88
+00:04:55,540 --> 00:04:58,800
+and still it takes up half of the result.
+
+89
+00:04:58,800 --> 00:05:02,490
+Kitchen is the word that helps, so it should count more.
+
+90
+00:05:02,490 --> 00:05:07,830
+Let's say kitchen counts for 0.8, and guests for only 0.2.
+
+91
+00:05:07,830 --> 00:05:13,270
+Now we get 1.6, 0.4, and that is close to kitchen.
+
+92
+00:05:13,270 --> 00:05:15,470
+This is a weighted average.
+
+93
+00:05:15,470 --> 00:05:17,750
+Your final marks work in the same way
+
+94
+00:05:17,750 --> 00:05:22,090
+when the exam counts for 80% and the project for 20%.
+
+95
+00:05:22,090 --> 00:05:26,390
+In attention, these shares are called attention weights.
+
+96
+00:05:26,390 --> 00:05:29,640
+But we could choose 0.8 and 0.2 only
+
+97
+00:05:29,640 --> 00:05:32,380
+because we already know which word helps.
+
+98
+00:05:32,380 --> 00:05:34,240
+The model doesn't know it
+
+99
+00:05:34,240 --> 00:05:37,140
+and in another message it will be another word.
+
+100
+00:05:37,140 --> 00:05:40,360
+So the model has to calculate the weights itself.
+
+101
+00:05:40,360 --> 00:05:42,190
+How can it do that?
+
+102
+00:05:43,490 --> 00:05:47,030
+To get the weights, we first need one number for each word
+
+103
+00:05:47,030 --> 00:05:49,820
+that says how well it matches mouse.
+
+104
+00:05:49,820 --> 00:05:52,570
+This number is called a score.
+
+105
+00:05:52,570 --> 00:05:56,330
+A simple way to compare two vectors is the dot product.
+
+106
+00:05:56,330 --> 00:06:00,500
+We multiply the numbers in the same positions and add the results.
+
+107
+00:06:00,500 --> 00:06:03,790
+If both vectors have large numbers in the same positions
+
+108
+00:06:03,790 --> 00:06:06,320
+the dot product is large.
+
+109
+00:06:06,320 --> 00:06:09,530
+Let's compare the embedding of mouse with the other two.
+
+110
+00:06:09,530 --> 00:06:12,850
+Kitchen gets 0, and guests gets 2.
+
+111
+00:06:12,850 --> 00:06:16,560
+So guests wins, and that is the wrong word.
+
+112
+00:06:17,510 --> 00:06:19,780
+Why did this fail?
+
+113
+00:06:19,780 --> 00:06:22,630
+An embedding says what a word is.
+
+114
+00:06:22,630 --> 00:06:25,390
+A guest and a mouse are both living beings
+
+115
+00:06:25,390 --> 00:06:27,620
+so their embeddings are alike.
+
+116
+00:06:27,620 --> 00:06:31,350
+But mouse isn't looking for a word that is like itself.
+
+117
+00:06:31,350 --> 00:06:34,670
+It is looking for a word that tells us which mouse it is
+
+118
+00:06:34,670 --> 00:06:37,780
+such as kitchen, cheese or computer.
+
+119
+00:06:37,780 --> 00:06:42,770
+What a word is and what it looks for are two different things
+
+120
+00:06:42,770 --> 00:06:45,670
+and one vector can't say both.
+
+121
+00:06:46,960 --> 00:06:49,720
+Think of how you search on a booking site.
+
+122
+00:06:49,720 --> 00:06:53,430
+You type beach, under 3,000 rupees.
+
+123
+00:06:53,430 --> 00:06:58,700
+Every hotel has its own tags, such as beach or free breakfast.
+
+124
+00:06:58,700 --> 00:07:02,700
+The site compares your search with the tags of every hotel.
+
+125
+00:07:02,700 --> 00:07:05,400
+The search and the tags do different jobs
+
+126
+00:07:05,400 --> 00:07:07,900
+so they are written separately.
+
+127
+00:07:07,900 --> 00:07:09,980
+Attention does the same.
+
+128
+00:07:09,980 --> 00:07:14,190
+Every word gets a query, which says what it is looking for.
+
+129
+00:07:14,190 --> 00:07:18,830
+And every word gets a key, which says what it can be found by.
+
+130
+00:07:20,080 --> 00:07:22,950
+Both of them are made from the embedding.
+
+131
+00:07:22,950 --> 00:07:26,550
+We multiply it by the query weight matrix to get the query
+
+132
+00:07:26,550 --> 00:07:29,600
+and by the key weight matrix to get the key.
+
+133
+00:07:29,600 --> 00:07:33,020
+Each matrix takes in two numbers and gives out two
+
+134
+00:07:33,020 --> 00:07:35,990
+so it has two rows and two columns.
+
+135
+00:07:35,990 --> 00:07:38,480
+Each row decides how much the two embedding
+
+136
+00:07:38,480 --> 00:07:41,680
+numbers count in one number of the result.
+
+137
+00:07:41,680 --> 00:07:45,320
+In a real model, training finds these values too.
+
+138
+00:07:45,320 --> 00:07:48,310
+Ours are again chosen by hand.
+
+139
+00:07:48,310 --> 00:07:51,820
+The same two matrices are used for every word.
+
+140
+00:07:51,820 --> 00:07:55,470
+So the model doesn't store a special rule for mouse.
+
+141
+00:07:55,470 --> 00:07:58,800
+It learns one way to turn any word into a query
+
+142
+00:07:58,800 --> 00:08:02,110
+and one way to turn any word into a key.
+
+143
+00:08:03,490 --> 00:08:06,100
+Let's start with the query of mouse.
+
+144
+00:08:06,100 --> 00:08:09,740
+We multiply the query weight matrix by the embedding of mouse
+
+145
+00:08:09,740 --> 00:08:11,880
+and we get 1, 1.
+
+146
+00:08:11,880 --> 00:08:15,900
+In the same way, the key weight matrix gives us the keys.
+
+147
+00:08:15,900 --> 00:08:21,390
+The key of kitchen is 4, 2, and the key of guests is 0, 4.
+
+148
+00:08:21,390 --> 00:08:23,570
+Mouse has a key too, which is 0
+
+149
+00:08:23,570 --> 00:08:27,560
+2, because a word can also look at itself.
+
+150
+00:08:27,560 --> 00:08:30,640
+Don't look for a meaning in each of these numbers.
+
+151
+00:08:30,640 --> 00:08:32,820
+Training only makes sure that a query
+
+152
+00:08:32,820 --> 00:08:36,480
+and a key match well when their words belong together.
+
+153
+00:08:37,870 --> 00:08:39,390
+Now we compare again
+
+154
+00:08:39,390 --> 00:08:43,150
+but this time the query of mouse meets each key.
+
+155
+00:08:43,150 --> 00:08:48,480
+Kitchen gets a score of 6, guests gets 4, and mouse gets 2.
+
+156
+00:08:48,480 --> 00:08:50,360
+So kitchen wins.
+
+157
+00:08:50,360 --> 00:08:52,540
+The embeddings are the same as before
+
+158
+00:08:52,540 --> 00:08:56,470
+but now mouse has a way to say what it is looking for.
+
+159
+00:08:57,810 --> 00:09:01,810
+Next, softmax will turn these scores into weights.
+
+160
+00:09:01,810 --> 00:09:04,980
+But first we have to take care of one danger.
+
+161
+00:09:04,980 --> 00:09:09,000
+A dot product adds one product for every position.
+
+162
+00:09:09,000 --> 00:09:12,950
+Ours adds only two, but in the 2017 transformer
+
+163
+00:09:12,950 --> 00:09:17,100
+the query weight matrix gave out queries of 64 numbers.
+
+164
+00:09:17,100 --> 00:09:20,320
+So the scores could become very large.
+
+165
+00:09:20,320 --> 00:09:21,880
+With very large scores
+
+166
+00:09:21,880 --> 00:09:25,770
+softmax gives almost all the weight to one word.
+
+167
+00:09:25,770 --> 00:09:30,500
+After that, a small change in the matrices hardly changes the result.
+
+168
+00:09:30,500 --> 00:09:32,950
+But training works through small changes
+
+169
+00:09:32,950 --> 00:09:35,670
+so the model would hardly learn.
+
+170
+00:09:35,670 --> 00:09:38,450
+So we first make the scores smaller.
+
+171
+00:09:38,450 --> 00:09:41,290
+In a real model, some of the products are positive
+
+172
+00:09:41,290 --> 00:09:44,750
+and some are negative, so they partly cancel each other.
+
+173
+00:09:44,750 --> 00:09:47,880
+The maths shows that the typical size of a score then
+
+174
+00:09:47,880 --> 00:09:51,750
+grows only with the square root of the number of positions.
+
+175
+00:09:51,750 --> 00:09:54,230
+And that is what we divide by.
+
+176
+00:09:54,230 --> 00:09:58,930
+Our keys have two positions, so we divide by the square root of 2.
+
+177
+00:09:58,930 --> 00:10:04,620
+The scores become 4.24, 2.83 and 1.41.
+
+178
+00:10:05,860 --> 00:10:09,780
+We need weights between 0 and 1 that add up to 1
+
+179
+00:10:09,780 --> 00:10:13,480
+and softmax can make them from any list of scores.
+
+180
+00:10:13,480 --> 00:10:15,790
+It raises e to the power of each score
+
+181
+00:10:15,790 --> 00:10:18,540
+which makes every number positive.
+
+182
+00:10:18,540 --> 00:10:22,040
+Then it divides each one by the total.
+
+183
+00:10:22,040 --> 00:10:25,720
+Now kitchen gets about 77% of the attention
+
+184
+00:10:25,720 --> 00:10:28,700
+and guests gets about 19%.
+
+185
+00:10:28,700 --> 00:10:32,080
+Mouse keeps less than 5% for itself.
+
+186
+00:10:32,080 --> 00:10:35,200
+Remember the 0.8 and 0.2 that we chose
+
+187
+00:10:35,200 --> 00:10:37,850
+because we knew which word helps?
+
+188
+00:10:37,850 --> 00:10:41,370
+This time the weights came out of the query and the keys
+
+189
+00:10:41,370 --> 00:10:43,580
+and kitchen wins again.
+
+190
+00:10:44,740 --> 00:10:47,420
+So mouse knows where to look.
+
+191
+00:10:47,420 --> 00:10:50,290
+But what should it take from there?
+
+192
+00:10:50,290 --> 00:10:52,550
+Let's go back to the booking site.
+
+193
+00:10:52,550 --> 00:10:55,340
+The tags helped you find the hotel.
+
+194
+00:10:55,340 --> 00:10:58,740
+But once you click on it, you don't want the tags.
+
+195
+00:10:58,740 --> 00:11:03,290
+You want the page with its rooms, prices and photos.
+
+196
+00:11:03,290 --> 00:11:07,660
+In the same way, a key only helps a word to be found.
+
+197
+00:11:07,660 --> 00:11:11,290
+So every word gets a third vector, called the value
+
+198
+00:11:11,290 --> 00:11:14,230
+which holds the information it hands over.
+
+199
+00:11:15,590 --> 00:11:19,720
+It comes from a third matrix, the value weight matrix.
+
+200
+00:11:19,720 --> 00:11:24,160
+The value of kitchen is 2, 6, the value of guests is 4
+
+201
+00:11:24,160 --> 00:11:27,900
+2, and the value of mouse is 2, 1.
+
+202
+00:11:29,250 --> 00:11:33,580
+Now we take the weighted average, but of the values this time.
+
+203
+00:11:33,580 --> 00:11:36,420
+We multiply each value by its attention weight
+
+204
+00:11:36,420 --> 00:11:38,530
+and add the three results.
+
+205
+00:11:38,530 --> 00:11:44,500
+We get 2.37, 5.03, which is close to the value of kitchen.
+
+206
+00:11:44,500 --> 00:11:47,680
+The embedding of mouse knew nothing about any kitchen
+
+207
+00:11:47,680 --> 00:11:51,480
+and now its new vector is made mostly from kitchen.
+
+208
+00:11:51,480 --> 00:11:55,590
+In a full transformer, this is then added to the embedding of mouse
+
+209
+00:11:55,590 --> 00:11:58,720
+so that mouse keeps its own meaning as well.
+
+210
+00:12:00,120 --> 00:12:02,170
+Now let's go to the second message
+
+211
+00:12:02,170 --> 00:12:05,080
+the computer for guests has a mouse.
+
+212
+00:12:05,080 --> 00:12:07,630
+The three matrices stay the same.
+
+213
+00:12:07,630 --> 00:12:12,790
+The embedding of mouse is the same too, so its query is still 1, 1.
+
+214
+00:12:12,790 --> 00:12:16,700
+The only new word is computer, in the place of kitchen.
+
+215
+00:12:16,700 --> 00:12:19,690
+Let's give it the embedding 0, 3.
+
+216
+00:12:19,690 --> 00:12:22,750
+The rest works just as we saw with kitchen.
+
+217
+00:12:22,750 --> 00:12:25,290
+Computer also gets a score of 6
+
+218
+00:12:25,290 --> 00:12:29,190
+so it also gets about 77% of the attention.
+
+219
+00:12:29,190 --> 00:12:31,580
+But it hands over something else.
+
+220
+00:12:31,580 --> 00:12:36,440
+Its value is 6, 3, and the value of kitchen was 2, 6.
+
+221
+00:12:36,440 --> 00:12:42,460
+So this time, the new vector of mouse is 5.45, 2.72.
+
+222
+00:12:43,810 --> 00:12:45,230
+Remember that mouse started
+
+223
+00:12:45,230 --> 00:12:48,210
+with the same embedding in both messages.
+
+224
+00:12:48,210 --> 00:12:51,960
+After looking back, it has two different vectors, one made
+
+225
+00:12:51,960 --> 00:12:55,890
+mostly from kitchen and one made mostly from computer.
+
+226
+00:12:55,890 --> 00:12:59,780
+That is how the model can tell the animal from the device.
+
+227
+00:13:01,170 --> 00:13:03,180
+We followed only the last word
+
+228
+00:13:03,180 --> 00:13:07,110
+but every word has its own query and does the same.
+
+229
+00:13:07,110 --> 00:13:09,200
+There is just one rule.
+
+230
+00:13:09,200 --> 00:13:13,820
+When a language model is writing, the next word doesn't exist yet.
+
+231
+00:13:13,820 --> 00:13:17,070
+In training, the whole text is there, but the model
+
+232
+00:13:17,070 --> 00:13:21,140
+is learning to predict the next word, so it must not see it.
+
+233
+00:13:21,140 --> 00:13:25,610
+So each word may look only at itself and the words before it.
+
+234
+00:13:25,610 --> 00:13:28,970
+The scores of later words are set to minus infinity
+
+235
+00:13:28,970 --> 00:13:31,710
+and softmax turns them into 0.
+
+236
+00:13:31,710 --> 00:13:34,640
+This is called the causal mask.
+
+237
+00:13:34,640 --> 00:13:39,070
+Here are the attention weights of our three words, one row for each.
+
+238
+00:13:39,070 --> 00:13:41,700
+No row needs the result of another row.
+
+239
+00:13:41,700 --> 00:13:44,410
+So when the whole message is already there
+
+240
+00:13:44,410 --> 00:13:48,100
+a GPU can calculate all the rows together.
+
+241
+00:13:48,100 --> 00:13:52,670
+The words no longer wait in a line, as they did in the RNN.
+
+242
+00:13:53,880 --> 00:13:56,300
+All of these steps fit in one line
+
+243
+00:13:56,300 --> 00:13:59,840
+and this is the formula from the 2017 paper.
+
+244
+00:13:59,840 --> 00:14:05,730
+Q, K and V hold the queries, keys and values of all the words.
+
+245
+00:14:05,730 --> 00:14:10,060
+Q times K transposed compares every query with every key
+
+246
+00:14:10,060 --> 00:14:12,140
+so it gives all the scores.
+
+247
+00:14:12,140 --> 00:14:15,100
+Then we divide by the square root of d k
+
+248
+00:14:15,100 --> 00:14:17,780
+which is the number of positions in a key.
+
+249
+00:14:17,780 --> 00:14:21,840
+The causal mask isn't written here, but it comes in at this point.
+
+250
+00:14:21,840 --> 00:14:25,380
+Softmax then turns the scores into attention weights
+
+251
+00:14:25,380 --> 00:14:29,800
+and multiplying by V gives the weighted average of the values.
+
+252
+00:14:31,150 --> 00:14:33,200
+But there is a problem left.
+
+253
+00:14:33,200 --> 00:14:35,600
+If we swap kitchen and guests
+
+254
+00:14:35,600 --> 00:14:38,790
+mouse still gets exactly the same new vector
+
+255
+00:14:38,790 --> 00:14:42,450
+so attention doesn't know the order of the earlier words.
+
+256
+00:14:42,450 --> 00:14:44,930
+We will learn how to fix that in the next video
+
+257
+00:14:44,930 --> 00:14:47,620
+when we build a full transformer.
