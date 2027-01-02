@@ -16,4 +16,4 @@ Lessons on generative AI, each with a text lesson and a whiteboard video.
 
 ## Foundations of inference engineering
 
-A separate course on running a trained model for real users, so that it is fast, affordable and reliable. It has 8 modules and 34 lessons. The [course outline](inference-engineering/README.md) is ready, and the first lesson is [Attention](inference-engineering/module-0/01-attention/README.md) ([watch, 14 min 50 s](inference-engineering/module-0/01-attention/video.mp4)).
+A separate course on running a trained model for real users, so that it is fast, affordable and reliable. It has 8 modules and 34 lessons. The [course outline](inference-engineering/README.md) is ready, and the first lesson is [Attention](inference-engineering/module-0/01-attention/README.md) ([watch, 20 min 51 s](inference-engineering/module-0/01-attention/video.mp4)).

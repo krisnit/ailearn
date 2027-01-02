@@ -1,6 +1,6 @@
 # Lesson 0.1: Attention
 
-[Watch the video](video.mp4) (14 min 50 s, with captions) · [Read the video script](script.md) · [Captions file](captions.srt)
+[Watch the video](video.mp4) (20 min 51 s) · [Read the video script](script.md)
 
 In this lesson we will learn how a word looks back at the earlier words and takes what it needs from them. We will follow two short messages sent to our hotel booking chatbot.
 
@@ -66,7 +66,7 @@ So let’s not squeeze it. We keep one vector for every word, and when we reach 
 
 A real model works with every word of the message, and each word’s embedding has hundreds or thousands of numbers. The 2017 transformer used 512. To see how attention works, we don’t need that many.
 
-So we take the first message and keep only three words, “kitchen”, “guests” and “mouse”. Each embedding has just 2 numbers.
+So we take the first message and keep only three words. “Mouse” is the word we want to understand, and “kitchen” is the word that should help it. “Guests” does not help, and we keep it to see if attention can tell the difference. Each embedding has just 2 numbers, which we simply pick ourselves.
 
 ```math
 \text{kitchen} = \begin{bmatrix} 2 \\ 0 \end{bmatrix} \qquad \text{guests} = \begin{bmatrix} 0 \\ 2 \end{bmatrix} \qquad \text{mouse} = \begin{bmatrix} 0 \\ 1 \end{bmatrix}
@@ -74,11 +74,11 @@ So we take the first message and keep only three words, “kitchen”, “guests
 
 In a real model, all the numbers in this lesson are found by **training**. They begin as random numbers. The model reads a huge amount of text and guesses the next word again and again, and after each guess the numbers are changed a little to make the guess better.
 
-Here we chose them by hand, so that every sum stays easy and the result is the one a trained model should reach.
+Here we chose them by hand, so that every sum stays easy and the result is the one a trained model should reach. The exact numbers are not important. But look at “mouse”. It is close to “guests”, because one meaning of mouse is a living being, like a guest. And it is far from “kitchen”, which is a place.
 
 ## Not every word should count the same
 
-The embedding of “mouse” says nothing about a kitchen. We want to give “mouse” a new vector that also carries information from “kitchen”. To make it, we have to mix the vectors of the earlier words into one vector.
+The embedding of “mouse” says nothing about a kitchen. So “mouse” needs a new vector, one that also carries information from the earlier words. Making this new vector is our goal. But how much should it take from each word?
 
 Let’s start with only the two earlier words, “kitchen” and “guests”. The simplest way to mix them is a plain average, where each word counts for half.
 
@@ -102,9 +102,9 @@ We could choose 0.8 and 0.2 because we already know which word helps. The model 
 
 ## First try: compare the embeddings
 
-To get the weights, we first need one number for each earlier word that says how well it matches “mouse”. This number is called a **score**.
+A word that is more useful to “mouse” should get a bigger weight. So we first need one number for each earlier word that says how useful it is to “mouse”. This number is called a **score**.
 
-A simple way to compare two vectors is the **dot product**. We multiply the numbers in the same positions and add the results. If two vectors have large numbers in the same positions, their dot product is large.
+How can the model measure that? So far, all it has for each word is the embedding. So the first thing to try is to compare embeddings, and give a high score to a word that is like “mouse”. We can compare two vectors with the **dot product**. We multiply the numbers in the same positions and add the results. If two vectors have large numbers in the same positions, their dot product is large.
 
 Let’s compare the embedding of “mouse” with the other two.
 
@@ -117,18 +117,20 @@ Let’s compare the embedding of “mouse” with the other two.
 
 “Guests” wins, and that is the wrong word. Why did this fail?
 
-An embedding says what a word is. A guest and a mouse are both living beings, so their embeddings are alike. But “mouse” is not looking for a word that is like itself. It is looking for a word that tells us which mouse it is, such as “kitchen”, “cheese” or “computer”. What a word is and what a word looks for are two different things, and one vector cannot say both.
+We compared what the words are. A mouse can be a living being, like a guest, so their embeddings are alike. But “mouse” does not need a word just because it is alike. It needs a word that tells us which mouse it is. “Kitchen” does that, though a kitchen is nothing like a mouse.
+
+So what a word is looking for is different from what the word itself is, and one embedding cannot say both. That is why we need two vectors for each word, one for what it is looking for, and one that lets other words find it.
 
 ## Query and key
 
-Think of how you search on a booking site. You type “beach, under 3,000 rupees”. Each hotel has its own list of tags, such as “beach” and “free breakfast”. The site compares your search with the tags of every hotel. Your search and the tags have different jobs, so they are written separately.
+We use the same idea every time we search on a booking site. You type “beach, free breakfast”. Your search is not a hotel, and it does not look like one. But each hotel has its own list of tags, such as “beach”, “pool” or “free breakfast”. The site compares your search with the tags, and that is how it finds the right hotel.
 
-Attention does the same. Every word gets two new vectors:
+In attention, every word has both:
 
 - The **query** says what the word is looking for. It is the search.
 - The **key** says what the word can be found by. It is the list of tags.
 
-Where do these vectors come from? We multiply the word’s embedding by a matrix. A matrix takes in one vector and gives out a new one, and the numbers inside it decide what the new one looks like. In a network, such a table of trained numbers is called a **weight matrix**.
+Where do these vectors come from? The embedding already holds what the model knows about a word. So we don’t need new information, we only need to bring out two different sides of it. A matrix can do that, so we multiply the word’s embedding by a matrix. A matrix takes in one vector and gives out a new one, and the numbers inside it decide what the new one looks like. In a network, such a table of trained numbers is called a **weight matrix**.
 
 We need one for queries and one for keys. They are called the **query weight matrix**, W\_Q, and the **key weight matrix**, W\_K.
 
@@ -174,15 +176,32 @@ q_{\text{mouse}} \cdot k_{\text{mouse}} &= 1 \times 0 + 1 \times 2 = 2
 
 What do the single numbers in a query or key stand for? Nothing that we can name. Training only makes sure that a query and a key give a large dot product when the two words belong together.
 
+## Attention weights: softmax
+
+We have the scores, but we cannot use them as weights yet. Remember 0.8 and 0.2. They were shares, so together they made 1. Our scores are 6, 4 and 2, and in a real model a score can even be negative. So we need a way to turn any list of scores into shares.
+
+The function that does this is called **softmax**, and it has two steps.
+
+1. Raise e, which is about 2.718, to the power of each score. This makes every result positive, even for a negative score, and a higher score still gives a larger result.
+2. Divide each result by the total. Now they add up to 1.
+
+```math
+e^{6} = 403.4 \qquad e^{4} = 54.6 \qquad e^{2} = 7.4 \qquad \text{total} = 465.4
+```
+
+```math
+\text{kitchen: } \frac{403.4}{465.4} = 0.867 \qquad \text{guests: } \frac{54.6}{465.4} = 0.117 \qquad \text{mouse: } \frac{7.4}{465.4} = 0.016
+```
+
 ## Scaling: keep the scores small
 
-The scores will soon go through softmax, which turns them into weights. But there is a danger when the vectors are long.
+This works for our small scores, but look at how strongly softmax reacts. “Kitchen” is only 2 points ahead of “guests”, and already its share is about 7 times as big. If it were 20 points ahead, “kitchen” would get almost everything.
 
-A dot product adds one product for each position. Our query has 2 numbers, so we add 2 products. In the 2017 transformer each query had 64 numbers, so it added 64 products, and the scores could become very large.
+In a real model, such large scores do happen. A dot product adds one product for each position. Our query has 2 numbers, so we add 2 products. In the 2017 transformer each query had 64 numbers, so it added 64 products. The more products we add, the larger the scores can become.
 
-With very large scores, softmax gives almost all the weight to one word. A small change in the matrices then changes almost nothing in the result. But training works by making small changes and seeing whether the result gets better. If nothing moves, the model hardly learns.
+When one word gets almost everything, the other words cannot add anything. Training becomes hard as well. It works through small changes in the matrices, and now a small change hardly changes the weights. So we have to make the scores smaller before softmax.
 
-The fix is to make the scores smaller before softmax. In a real model some of the products are positive and some are negative, so they partly cancel each other. That is why the typical size of a score grows with the square root of how many products we add, and not with the number itself.
+But how much smaller? In a real model some of the products are positive and some are negative, so they partly cancel each other. That is why the typical size of a score grows with the square root of how many products we add, and not with the number itself. With 64 positions it is about 8 times as large, not 64 times.
 
 So we divide every score by the square root of the number of positions in the key. This number of positions is called **d\_k**. In our example d\_k is 2, and the square root of 2 is about 1.414.
 
@@ -190,12 +209,7 @@ So we divide every score by the square root of the number of positions in the ke
 \frac{6}{1.414} = 4.243 \qquad \frac{4}{1.414} = 2.828 \qquad \frac{2}{1.414} = 1.414
 ```
 
-## Attention weights: softmax
-
-We need weights between 0 and 1 that add up to 1. The function that does this is called **softmax**, and it has two steps.
-
-1. Raise e, which is about 2.718, to the power of each score. This makes every result positive, even for a negative score, and a higher score still gives a larger result.
-2. Divide each result by the total. Now they add up to 1.
+Now softmax gives us the attention weights we were looking for.
 
 ```math
 e^{4.243} = 69.6 \qquad e^{2.828} = 16.9 \qquad e^{1.414} = 4.1 \qquad \text{total} = 90.6
@@ -205,11 +219,11 @@ e^{4.243} = 69.6 \qquad e^{2.828} = 16.9 \qquad e^{1.414} = 4.1 \qquad \text{tot
 \text{kitchen: } \frac{69.6}{90.6} = 0.768 \qquad \text{guests: } \frac{16.9}{90.6} = 0.187 \qquad \text{mouse: } \frac{4.1}{90.6} = 0.045
 ```
 
-So “mouse” gives about 77% of its attention to “kitchen”. The network has looked back and found the right word.
+So “mouse” gives about 77% of its attention to “kitchen”. “Kitchen” still wins, but the other words keep a little more than before. This time the weights came out of the queries and keys. We picked our matrices by hand, but a real model finds them in training, so nobody has to tell it which word helps.
 
 ## Value: what a word hands over
 
-We know where to look. Now “mouse” must take something from the words it found. What should it take?
+Now we have the weights, so we can go back to the weighted average. But an average of what? With 0.8 and 0.2 we mixed the embeddings, because we had nothing else. But an embedding holds everything about a word, and “mouse” needs only the part that helps it.
 
 Go back to the booking site. The tags helped you find the hotel. But after you click, you don’t want the tags. You want the page with the rooms, prices and photos.
 
@@ -257,7 +271,7 @@ Scores are divided by 1.414 and passed through softmax to give the weights.
 
 ## Back to our question: which mouse?
 
-Now take the second message, “The computer for guests has a mouse”. We keep the same three matrices. The embedding of “mouse” is the same too, so its query is still \[1, 1\]. The only new word is “computer”, in the place of “kitchen”. We give it the embedding \[0, 3\], and calculate its key and value.
+Now take the second message, “The computer for guests has a mouse”. We keep the same three matrices. The embedding of “mouse” is the same too, so its query is still \[1, 1\]. The only new word is “computer”, in the place of “kitchen”. We give it the embedding \[0, 3\], which is also close to “mouse”, because the other meaning of mouse is a device. Then we calculate its key and value.
 
 ```math
 k_{\text{computer}} = \begin{bmatrix} 2 & 0 \\ 1 & 2 \end{bmatrix} \begin{bmatrix} 0 \\ 3 \end{bmatrix} = \begin{bmatrix} 2 \times 0 + 0 \times 3 \\ 1 \times 0 + 2 \times 3 \end{bmatrix} = \begin{bmatrix} 0 \\ 6 \end{bmatrix}
@@ -302,7 +316,11 @@ Here are the attention weights for our three words. Each row is the word that is
 
 The query of “guests” is \[2, 2\], so its score is 12 for “kitchen” and 8 for itself. That is why “kitchen” gets most of its attention. We chose our matrices only to make the last word work, so don’t look for a meaning in this row.
 
-No row here needs the result of another row. So when the whole message is already there, a GPU can calculate all the rows together. The words no longer wait in a line, as they did in the RNN.
+Now we can go back to the three problems of the RNN.
+
+1. **Nothing is lost from a crowded card.** Every word keeps its own key and value.
+2. **Nothing is chosen too early.** “Mouse” looks for what it needs only when we reach it.
+3. **The words no longer wait in a line.** No row here needs the result of another row. So when the whole message is already there, a GPU can calculate all the rows together.
 
 ## The attention formula
 
