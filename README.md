@@ -13,3 +13,7 @@ Lessons on generative AI, each with a text lesson and a whiteboard video.
 | 3, video 5 | [How Softmax Turns Logits into Probabilities](lectures/03-build-an-rnn-from-scratch/05-how-softmax-turns-logits-into-probabilities/README.md) | [Watch, 7 min 31 s](lectures/03-build-an-rnn-from-scratch/05-how-softmax-turns-logits-into-probabilities/video.mp4) |
 | 4 | [Code an RNN from Scratch](lectures/04-code-an-rnn-from-scratch/README.md) | [Watch, 7 min 36 s](lectures/04-code-an-rnn-from-scratch/video.mp4) |
 | 5 | [How Training Finds the Right Weights](lectures/05-how-training-finds-the-right-weights/README.md) | [Watch, 10 min 37 s](lectures/05-how-training-finds-the-right-weights/video.mp4) |
+
+## Foundations of inference engineering
+
+A separate course on running a trained model for real users, so that it is fast, affordable and reliable. It has 8 modules and 34 lessons. The [course outline](inference-engineering/README.md) is ready, and the first lesson is [Attention](inference-engineering/module-0/01-attention/README.md) ([watch, 20 min 51 s](inference-engineering/module-0/01-attention/video.mp4)).
